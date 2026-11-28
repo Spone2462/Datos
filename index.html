@@ -207,9 +207,38 @@
   .btn-primary { background: var(--accent); color: #041d11; width: 100%; }
   .btn-green-sm { background: var(--accent); color: #041d11; }
   .btn-blue { background: var(--blue); color: #051829; }
+  .btn-amber { background: rgba(251, 191, 36, 0.16); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.4); }
   .btn-dark { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
   .btn-danger { background: rgba(248, 113, 113, 0.15); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* Auditoría y Conflictos */
+  .audit-box {
+    margin-top: 10px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+  }
+  .conflict-item {
+    background: var(--bg);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    border-radius: 9px;
+    padding: 9px 10px;
+    margin-top: 8px;
+  }
+  .conflict-head {
+    font-weight: 800;
+    color: var(--amber);
+    margin-bottom: 6px;
+    font-size: 0.76rem;
+  }
+  .conflict-options {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
 
   /* Pronóstico y Top 10 */
   .today-pills {
@@ -565,7 +594,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.4.3</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.4.4</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -824,7 +853,7 @@
     <div class="card">
       <div class="card-title">
         <span>⚡ Carga Masiva por JSON</span>
-        <span class="sub">Auto-corrige números</span>
+        <span class="sub">Une iguales y avisa distintos</span>
       </div>
       <label>Pega aquí el bloque JSON (los números se asignan automáticamente según la tabla oficial):</label>
       <textarea id="jsonInput" placeholder='[{"loteria":"lotto","fecha":"2026-02-02","hora":8,"numero":"28","animal":"Zamuro"}, ...]'></textarea>
@@ -832,8 +861,23 @@
         <button class="btn btn-primary" onclick="importarLoteJSON()">➕ Agregar y limpiar caja</button>
       </div>
       <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">
-        * Evita duplicados automáticamente (misma lotería + fecha + hora) y fuerza el número oficial exacto de cada animal (ej. 35 = Jirafa, 00 = Ballena, 03 = Ciempiés).
+        * Une automáticamente duplicados exactos (misma lotería + fecha + hora + mismo animal) y te avisa si hay animales distintos en el mismo horario para corregirlos.
       </div>
+    </div>
+
+    <!-- Auditoría de Duplicados y Conflictos -->
+    <div class="card">
+      <div class="card-title">
+        <span>🛡️ Detector de Duplicados y Conflictos</span>
+        <span class="sub" id="auditStatusSub">Listo para revisar</span>
+      </div>
+      <div style="font-size:0.74rem;color:var(--muted);">
+        Une registros repetidos iguales en el mismo horario y muestra los casos donde existan <b>2 animales distintos</b> en la misma lotería, fecha y hora.
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-amber" onclick="auditarBaseDeDatos(true)">🔍 Auditar duplicados y conflictos</button>
+      </div>
+      <div id="auditResultBox"></div>
     </div>
 
     <!-- Carga Manual -->
@@ -953,6 +997,7 @@ let savedTripleta = null;
 let dayCutCache = null;
 let userPickedSeqAnimal = false;
 let lastGeneratedTripletaNames = [];
+let lastConflicts = [];
 
 const LOTTO_CONFIG = {
   lotto:    { label: "Lotto Activo",  hours: [8,9,10,11,12,13,14,15,16,17,18,19] },
@@ -1040,7 +1085,7 @@ function showToast(msg) {
   t.textContent = msg;
   t.style.display = "block";
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2800);
+  window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
 }
 
 // ============================================================
@@ -1074,6 +1119,146 @@ function saveDB() {
     showToast("⚠️ No se pudo guardar en el navegador (espacio lleno)");
   }
   updateCounters();
+}
+
+// ============================================================
+// AUDITORÍA DE DUPLICADOS IDÉNTICOS Y CONFLICTOS DISTINTOS
+// ============================================================
+function auditarBaseDeDatos(showBanner = true) {
+  const groups = new Map();
+  let mergedIdentical = 0;
+
+  db.forEach(r => {
+    const lot = String(r.loteria || currentLotto).toLowerCase();
+    const fecha = String(r.fecha || "").trim();
+    const hora = Number(r.hora);
+    const aniObj = findAnimalByName(r.animal) || findAnimalByNum(r.numero);
+    if (!fecha || isNaN(hora) || !aniObj) return;
+
+    const slotKey = `${lot}|${fecha}|${hora}`;
+    if (!groups.has(slotKey)) {
+      groups.set(slotKey, {
+        loteria: lot,
+        fecha,
+        hora,
+        animalsMap: new Map()
+      });
+    }
+
+    const grp = groups.get(slotKey);
+    if (grp.animalsMap.has(aniObj.name)) {
+      mergedIdentical++;
+    } else {
+      grp.animalsMap.set(aniObj.name, {
+        loteria: lot,
+        fecha,
+        hora,
+        numero: aniObj.num,
+        animal: aniObj.name
+      });
+    }
+  });
+
+  const cleanDB = [];
+  const conflicts = [];
+
+  groups.forEach(grp => {
+    const distinctAnimals = Array.from(grp.animalsMap.values());
+    if (distinctAnimals.length === 1) {
+      cleanDB.push(distinctAnimals[0]);
+    } else if (distinctAnimals.length > 1) {
+      // Mantiene el primero para no perder el slot y reporta el conflicto para decisión manual
+      cleanDB.push(distinctAnimals[0]);
+      conflicts.push({
+        loteria: grp.loteria,
+        fecha: grp.fecha,
+        hora: grp.hora,
+        candidates: distinctAnimals
+      });
+    }
+  });
+
+  if (mergedIdentical > 0) {
+    db = cleanDB;
+    saveDB();
+    syncManualDateToJourney();
+    populateHourSelects();
+    renderAll();
+  }
+
+  lastConflicts = conflicts;
+  const subEl = document.getElementById("auditStatusSub");
+  const boxEl = document.getElementById("auditResultBox");
+
+  if (subEl) {
+    subEl.textContent = `${conflicts.length} conflicto(s) • ${mergedIdentical} duplicado(s) unidos`;
+  }
+
+  if (!boxEl) return;
+
+  if (conflicts.length === 0) {
+    boxEl.innerHTML = `
+      <div class="audit-box">
+        ✅ Revisión completa: se unieron <b>${mergedIdentical}</b> duplicado(s) idéntico(s) y no se encontraron horarios con animales distintos.
+      </div>
+    `;
+    if (showBanner) {
+      showToast(`✅ Unidos ${mergedIdentical} duplicados • 0 conflictos distintos`);
+    }
+    return;
+  }
+
+  boxEl.innerHTML = `
+    <div class="audit-box">
+      ⚠️ Se unieron <b>${mergedIdentical}</b> duplicado(s) idéntico(s) y se detectaron <b>${conflicts.length}</b> horario(s) con <b>animales distintos</b>. Elige cuál dejar en cada uno:
+      ${conflicts.map((c, cIdx) => {
+        const lotLabel = LOTTO_CONFIG[c.loteria]?.label || c.loteria;
+        return `
+          <div class="conflict-item">
+            <div class="conflict-head">${lotLabel} • ${c.fecha} • ${formatHour(c.hora)}</div>
+            <div class="conflict-options">
+              ${c.candidates.map(cand => {
+                const aObj = findAnimalByName(cand.animal) || { emoji: "" };
+                return `
+                  <button class="btn btn-dark" style="padding:5px 9px;font-size:0.72rem;"
+                    onclick="resolverConflicto('${c.loteria}','${c.fecha}',${c.hora},'${cand.animal}')">
+                    Dejar ${cand.numero} ${aObj.emoji} ${cand.animal}
+                  </button>
+                `;
+              }).join("")}
+              <button class="btn btn-danger" style="padding:5px 9px;font-size:0.72rem;"
+                onclick="eliminarRegistro('${c.loteria}','${c.fecha}',${c.hora}); setTimeout(() => auditarBaseDeDatos(false), 60);">
+                Borrar horario (${cIdx + 1})
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+
+  if (showBanner) {
+    showToast(`⚠️ Encontrados ${conflicts.length} conflictos con animales distintos`);
+  }
+}
+
+function resolverConflicto(loteria, fecha, hora, chosenAnimalName) {
+  const aniObj = findAnimalByName(chosenAnimalName);
+  if (!aniObj) return;
+  db = db.filter(r => !(r.loteria === loteria && r.fecha === fecha && Number(r.hora) === Number(hora)));
+  db.push({
+    loteria,
+    fecha,
+    hora: Number(hora),
+    numero: aniObj.num,
+    animal: aniObj.name
+  });
+  saveDB();
+  syncManualDateToJourney();
+  populateHourSelects();
+  renderAll();
+  auditarBaseDeDatos(false);
+  showToast(`✅ Dejado ${aniObj.num} ${aniObj.name} (${fecha} • ${formatHour(hora)})`);
 }
 
 function saveTripletaToStorage(namesArr, sourceLabel) {
@@ -1238,7 +1423,7 @@ function populateHourSelects() {
 }
 
 // ============================================================
-// IMPORTACIÓN JSON & CARGA MANUAL
+// IMPORTACIÓN JSON & CARGA MANUAL CON DETECTOR DE CONFLICTOS
 // ============================================================
 function importarLoteJSON() {
   const raw = document.getElementById("jsonInput").value.trim();
@@ -1255,9 +1440,17 @@ function importarLoteJSON() {
     return;
   }
 
-  const existingKeys = new Set(db.map(r => `${r.loteria}|${r.fecha}|${r.hora}`));
+  const existingBySlot = new Map();
+  db.forEach(r => {
+    const key = `${r.loteria}|${r.fecha}|${Number(r.hora)}`;
+    if (!existingBySlot.has(key)) existingBySlot.set(key, []);
+    existingBySlot.get(key).push(r.animal);
+  });
+
   let added = 0;
-  let skipped = 0;
+  let mergedSame = 0;
+  let skippedInvalid = 0;
+  const importedConflicts = [];
 
   arr.forEach(item => {
     const lot = (item.loteria || currentLotto).toLowerCase();
@@ -1268,20 +1461,22 @@ function importarLoteJSON() {
       aniObj = findAnimalByNum(item.numero);
     }
     if (!fecha || isNaN(hora) || !aniObj) {
-      skipped++;
+      skippedInvalid++;
       return;
     }
     if (lot === "ruleta" && hora < 9) {
-      skipped++;
+      skippedInvalid++;
       return;
     }
 
     const key = `${lot}|${fecha}|${hora}`;
-    if (existingKeys.has(key)) {
-      skipped++;
+    const existingAnimals = existingBySlot.get(key) || [];
+
+    if (existingAnimals.includes(aniObj.name)) {
+      mergedSame++;
       return;
     }
-    existingKeys.add(key);
+
     db.push({
       loteria: lot,
       fecha: fecha,
@@ -1289,6 +1484,19 @@ function importarLoteJSON() {
       numero: aniObj.num,
       animal: aniObj.name
     });
+
+    if (existingAnimals.length > 0) {
+      importedConflicts.push({
+        lot,
+        fecha,
+        hora,
+        prev: existingAnimals.join(", "),
+        nuevo: `${aniObj.num} ${aniObj.name}`
+      });
+    }
+
+    existingAnimals.push(aniObj.name);
+    existingBySlot.set(key, existingAnimals);
     added++;
   });
 
@@ -1299,7 +1507,18 @@ function importarLoteJSON() {
   userPickedSeqAnimal = false;
   syncSeqAnimalToLatestOrigin();
   renderAll();
-  showToast(`✅ Agregados: ${added} | Omitidos/duplicados: ${skipped}`);
+
+  if (importedConflicts.length > 0) {
+    auditarBaseDeDatos(false);
+    const sample = importedConflicts[0];
+    alert(
+      `⚠️ Se detectaron ${importedConflicts.length} horario(s) con animales distintos al cargar el JSON.\n\n` +
+      `Ejemplo: ${sample.lot} • ${sample.fecha} • ${formatHour(sample.hora)} → ya existía "${sample.prev}" y llegó "${sample.nuevo}".\n\n` +
+      `Revisa el "Detector de Duplicados y Conflictos" en Cargar / JSON para elegir cuál conservar.`
+    );
+  } else {
+    showToast(`✅ Agregados: ${added} | Iguales unidos: ${mergedSame} | Inválidos: ${skippedInvalid}`);
+  }
 }
 
 function agregarManual() {
