@@ -212,6 +212,70 @@
   .btn-danger { background: rgba(248, 113, 113, 0.15); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 
+  /* Analista IA */
+  .analyst-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .chip-btn {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .analyst-output {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px;
+    margin-top: 10px;
+    font-size: 0.8rem;
+  }
+  .analyst-block {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-top: 8px;
+  }
+  .analyst-block-title {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--amber);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .analyst-list {
+    padding-left: 16px;
+    color: var(--text);
+  }
+  .analyst-list li {
+    margin-bottom: 4px;
+    font-size: 0.77rem;
+  }
+  .verdict-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    margin-left: 6px;
+  }
+  .v-high { background: rgba(0, 230, 118, 0.18); color: var(--accent); }
+  .v-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+  .v-low { background: rgba(248, 113, 113, 0.18); color: var(--red); }
+
   /* Auditoría y Conflictos */
   .audit-box {
     margin-top: 10px;
@@ -671,7 +735,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.4.5</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -694,6 +758,7 @@
   <button class="nav-btn active" onclick="showTab('pronostico', this)">🔮 Pronóstico & Tripletas</button>
   <button class="nav-btn" onclick="showTab('analisis', this)">📊 Análisis & Probabilidad</button>
   <button class="nav-btn" onclick="showTab('secuencias', this)">🔗 Secuencias Cruzadas</button>
+  <button class="nav-btn" onclick="showTab('analista', this)">🧠 Analista IA</button>
   <button class="nav-btn" onclick="showTab('cargar', this)">📥 Cargar / JSON</button>
 </div>
 
@@ -924,7 +989,36 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 4: CARGAR / JSON / MANUAL -->
+  <!-- SECCIÓN 4: ANALISTA IA DE PATRONES, CAUSAS Y PROBABILIDADES -->
+  <div id="sec-analista" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>🧠 Analista Estadístico & Diagnóstico</span>
+        <span class="sub">Lee tu base en vivo</span>
+      </div>
+
+      <div class="analyst-chips">
+        <button class="chip-btn" onclick="presetAnalystQuestion('¿Por qué salió el último animal si no lo daba?')">¿Por qué salió el último?</button>
+        <button class="chip-btn" onclick="presetAnalystQuestion('Analiza patrones y cómo está funcionando el algoritmo')">Analizar patrón y algoritmo</button>
+        <button class="chip-btn" onclick="presetAnalystQuestion('Evalúa la tripleta guardada o del corte')">Evaluar tripleta actual</button>
+        <button class="chip-btn" onclick="presetAnalystQuestion('¿Qué tan probable es que salga Perro hoy?')">Chance de un animal</button>
+      </div>
+
+      <label>Escribe tu pregunta (animales, números, tripletas, horas o lógica del sistema):</label>
+      <input type="text" id="analystQuestionInput" placeholder="Ej: ¿Por qué salió el Perro si no lo daba? o ¿Qué chance tiene 28 Zamuro - 15 Zorro - 05 Leon?">
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runAnalystEngine()">🔎 Analizar y responder</button>
+      </div>
+
+      <div id="analystResponseBox" class="analyst-output">
+        <div style="color:var(--muted);">
+          Pregúntame por qué salió un animal que no estaba en el pronóstico, evalúa un animal o una tripleta, o pídele que revise patrones y el comportamiento del algoritmo sobre tu base actual.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 5: CARGAR / JSON / MANUAL -->
   <div id="sec-cargar" class="section">
     <!-- Carga masiva JSON -->
     <div class="card">
@@ -1227,7 +1321,7 @@ function getWeekStartISO(isoDate) {
   if (parts.length !== 3) return isoDate;
   const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
   if (isNaN(dt.getTime())) return isoDate;
-  const day = dt.getDay(); // 0=Dom, 1=Lun ... 6=Sab
+  const day = dt.getDay();
   const diffToMon = day === 0 ? -6 : 1 - day;
   dt.setDate(dt.getDate() + diffToMon);
   const y = dt.getFullYear();
@@ -1249,7 +1343,6 @@ function buildWeekBatches(list) {
     entry.items.push(r);
   });
 
-  // Ordenar semanas de la más reciente a la más antigua
   return Array.from(byWeek.values())
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
     .map(w => {
@@ -2262,7 +2355,6 @@ function renderPronostico() {
 
   const stats = computeStats(list);
 
-  // Top 10 Mixto intacto: 7 Top local + 3 Cruce
   const viable = ANIMALITOS
     .filter(a => !outTodaySet.has(a.name))
     .map(a => {
@@ -2803,6 +2895,407 @@ function renderSecuencias() {
       <span class="badge" style="color:var(--amber);background:rgba(251,191,36,0.12);">${stats.delays[a.name]} sor.</span>
     </div>
   `).join("");
+}
+
+// ============================================================
+// ANALISTA ESTADÍSTICO & MOTOR DE DIAGNÓSTICO (V2.5)
+// ============================================================
+function presetAnalystQuestion(q) {
+  const input = document.getElementById("analystQuestionInput");
+  if (!input) return;
+  input.value = q;
+  runAnalystEngine();
+}
+
+function extractAnimalsFromQuery(q) {
+  const found = [];
+  const seen = new Set();
+
+  // Buscar nombres completos primero
+  ANIMALITOS.forEach(a => {
+    const cleanName = normalizeText(a.name);
+    const re = new RegExp(`\\b${cleanName}\\b`, "i");
+    if (re.test(normalizeText(q)) && !seen.has(a.name)) {
+      seen.add(a.name);
+      found.push(a);
+    }
+  });
+
+  // Buscar números explícitos (00 primero, luego 0..36)
+  const numMatches = String(q || "").match(/\b(00|3[0-6]|[0-2]?\d)\b/g) || [];
+  numMatches.forEach(tok => {
+    const a = findAnimalByNum(tok);
+    if (a && !seen.has(a.name)) {
+      seen.add(a.name);
+      found.push(a);
+    }
+  });
+
+  return found;
+}
+
+function evaluateSingleAnimalProspect(animalObj, list, stats, targetHour, outTodaySet) {
+  const name = animalObj.name;
+  const delay = stats.delays[name] || 0;
+  const cycle = stats.avgIntervals[name] || 38;
+  const cycleRatio = delay / Math.max(cycle, 1);
+  const hHits = (stats.hourFreq[name] && stats.hourFreq[name][targetHour]) || 0;
+  const drawsInHour = list.filter(r => Number(r.hora) === targetHour).length;
+  const hourPct = drawsInHour > 0 ? ((hHits / drawsInHour) * 100).toFixed(1) : "0.0";
+  const alreadyOut = outTodaySet.has(name);
+
+  const lastDraw = list.length > 0 ? list[list.length - 1] : null;
+  const s1 = lastDraw && stats.next1Transitions[lastDraw.animal] ? (stats.next1Transitions[lastDraw.animal][name] || 0) : 0;
+  const s2 = lastDraw && stats.next2Transitions[lastDraw.animal] ? (stats.next2Transitions[lastDraw.animal][name] || 0) : 0;
+  const s3 = lastDraw && stats.next3Transitions[lastDraw.animal] ? (stats.next3Transitions[lastDraw.animal][name] || 0) : 0;
+  const seqTotal = s1 + s2 + s3;
+
+  const reasonsFor = [];
+  const reasonsAgainst = [];
+
+  if (alreadyOut) {
+    reasonsAgainst.push(`Ya salió hoy antes de las ${formatHour(targetHour)} (el filtro de jornada activa lo excluye para no repetirlo).`);
+  }
+  if (cycleRatio >= 1.1) {
+    reasonsFor.push(`Lleva ${delay} sorteos sin salir frente a un promedio de ${cycle.toFixed(1)} (ratio ${cycleRatio.toFixed(2)}x, sobre su ciclo medio).`);
+  } else if (cycleRatio >= 0.75) {
+    reasonsFor.push(`Acumula ${delay} sorteos de atraso (${cycleRatio.toFixed(2)}x de su ciclo medio de ${cycle.toFixed(1)}).`);
+  } else {
+    reasonsAgainst.push(`Atraso bajo (${delay} sorteos vs. ciclo medio de ${cycle.toFixed(1)}); aún está lejos de su intervalo habitual.`);
+  }
+
+  if (hHits >= 2) {
+    reasonsFor.push(`Tiene ${hHits} aciertos históricos a las ${formatHour(targetHour)} (${hourPct}% de esa hora).`);
+  } else {
+    reasonsAgainst.push(`Baja presencia histórica a las ${formatHour(targetHour)} (${hHits} salida(s), ${hourPct}%).`);
+  }
+
+  if (lastDraw && seqTotal >= 2) {
+    reasonsFor.push(`Tras ${lastDraw.animal} aparece históricamente ${seqTotal} veces en +1..+3 (+1:${s1}, +2:${s2}, +3:${s3}).`);
+  } else if (lastDraw) {
+    reasonsAgainst.push(`Poca transición directa (+1..+3: ${seqTotal}) tras ${lastDraw.animal}.`);
+  }
+
+  let level = "Baja";
+  let pillClass = "v-low";
+  if (!alreadyOut && (cycleRatio >= 1.15 || hHits >= 3 || seqTotal >= 3)) {
+    level = "Alta señal";
+    pillClass = "v-high";
+  } else if (!alreadyOut && (cycleRatio >= 0.75 || hHits >= 2 || seqTotal >= 2)) {
+    level = "Moderada";
+    pillClass = "v-med";
+  }
+
+  return {
+    animalObj,
+    level,
+    pillClass,
+    delay,
+    cycle,
+    hHits,
+    hourPct,
+    seqTotal,
+    reasonsFor,
+    reasonsAgainst
+  };
+}
+
+function explainWhyAnimalAppeared(animalObj, list, stats) {
+  const lotLabel = LOTTO_CONFIG[currentLotto].label;
+  const matchesIdx = [];
+  list.forEach((r, i) => {
+    if (r.animal === animalObj.name) matchesIdx.push(i);
+  });
+
+  if (matchesIdx.length === 0) {
+    return {
+      title: `Diagnóstico de ${animalObj.num} ${animalObj.emoji} ${animalObj.name}`,
+      badge: "Sin salidas registradas",
+      badgeClass: "v-low",
+      blocks: [{
+        heading: "Qué dice la base",
+        items: [`${animalObj.name} no registra salidas en ${lotLabel} dentro de tu historial actual.`]
+      }]
+    };
+  }
+
+  const lastIdx = matchesIdx[matchesIdx.length - 1];
+  const occDraw = list[lastIdx];
+  const prevDraws = list.slice(Math.max(0, lastIdx - 4), lastIdx);
+  const callers = [];
+
+  prevDraws.forEach((p, idxFromEnd) => {
+    const dist = prevDraws.length - idxFromEnd; // 1 = inmediato anterior (-1), 2 = -2, etc.
+    const tMap = dist === 1 ? stats.next1Transitions : (dist === 2 ? stats.next2Transitions : stats.next3Transitions);
+    const hits = (tMap[p.animal] && tMap[p.animal][animalObj.name]) || 0;
+    const winCalc = computeSameDayWindowCalls(list, p.animal, 11);
+    const winEntry = winCalc.ranked.find(w => w.name === animalObj.name);
+
+    if (hits > 0 || (winEntry && Number(winEntry.pct) >= 15)) {
+      callers.push(
+        `<b>${p.animal}</b> (${formatHour(p.hora)}, hace ${dist} sorteo(s)): ` +
+        `transición directa ${hits}x y ${winEntry ? `${winEntry.pct}% en ventana de 11 sorteos` : "sin racha en 11"}.`
+      );
+    }
+  });
+
+  // Revisar cruce con la otra lotería cerca de esa fecha/hora
+  const otherLot = currentLotto === "granjita" ? "lotto" : "granjita";
+  const otherList = getLottoData(otherLot);
+  const occTs = toTimestamp(occDraw.fecha, occDraw.hora);
+  const recentOther = otherList
+    .filter(o => {
+      const diffHrs = (occTs - toTimestamp(o.fecha, o.hora)) / 3600000;
+      return diffHrs >= 0 && diffHrs <= 3;
+    })
+    .slice(-2);
+
+  const crossNotes = [];
+  recentOther.forEach(o => {
+    const cRes = computeCrossSequence(otherLot, currentLotto, o.animal, "11", "all");
+    const wHits = cRes.windowWindows[animalObj.name] || 0;
+    if (cRes.evaluatedTriggers > 0 && wHits > 0) {
+      const pct = ((wHits / cRes.evaluatedTriggers) * 100).toFixed(1);
+      crossNotes.push(
+        `En <b>${LOTTO_CONFIG[otherLot].label}</b> salió <b>${o.animal}</b> (${formatHour(o.hora)}) y en cruce hacia ${lotLabel} ${animalObj.name} aparece en ${wHits}/${cRes.evaluatedTriggers} ciclos (${pct}%).`
+      );
+    }
+  });
+
+  const hourHits = (stats.hourFreq[animalObj.name] && stats.hourFreq[animalObj.name][occDraw.hora]) || 0;
+  const totalHourDraws = list.filter(r => Number(r.hora) === Number(occDraw.hora)).length;
+  const avgCycle = stats.avgIntervals[animalObj.name] || 38;
+
+  const modelReasons = [
+    `El Top 10 exige al menos uno de estos filtros: atraso ≥ 0.75 del ciclo medio, ≥ 2 salidas en esa hora o ≥ 2 transiciones (+1..+3) desde el último resultado.`,
+    `A las ${formatHour(occDraw.hora)} registró ${hourHits} salida(s) de ${totalHourDraws} sorteos en esa hora; su ciclo promedio histórico es de ${avgCycle.toFixed(1)} sorteos.`,
+    `Además, el Top 10 está limitado a 10 cupos (7 locales + hasta 3 de cruce) y excluye animales que ya salieron antes en la misma jornada.`
+  ];
+
+  return {
+    title: `¿Por qué salió ${animalObj.num} ${animalObj.emoji} ${animalObj.name} (${occDraw.fecha} • ${formatHour(occDraw.hora)})?`,
+    badge: "Diagnóstico post-sorteo",
+    badgeClass: "v-med",
+    blocks: [
+      {
+        heading: "1. Llamadas de sorteos anteriores (misma lotería)",
+        items: callers.length > 0
+          ? callers
+          : ["Ninguno de los 4 sorteos previos mostró llamada estadística fuerte hacia este animal en +1..+3 o en la ventana de 11 sorteos."]
+      },
+      {
+        heading: "2. Posible señal cruzada entre loterías",
+        items: crossNotes.length > 0
+          ? crossNotes
+          : ["No se detectó un disparador cruzado relevante en las 3 horas previas en la lotería vecina."]
+      },
+      {
+        heading: "3. Por qué no lo marcaba el modelo o cambió el cálculo",
+        items: modelReasons
+      }
+    ]
+  };
+}
+
+function analyzePatternsAndAlgorithm(list, stats) {
+  const lotLabel = LOTTO_CONFIG[currentLotto].label;
+  if (list.length < 10) {
+    return {
+      title: `Patrones y Algoritmo en ${lotLabel}`,
+      badge: "Pocos datos",
+      badgeClass: "v-low",
+      blocks: [{
+        heading: "Estado",
+        items: ["Necesitas más sorteos cargados para detectar patrones consistentes."]
+      }]
+    };
+  }
+
+  // Repeticiones consecutivas mismo día
+  let sameDayRepeats = 0;
+  for (let i = 1; i < list.length; i++) {
+    if (list[i].fecha === list[i - 1].fecha && list[i].animal === list[i - 1].animal) {
+      sameDayRepeats++;
+    }
+  }
+
+  // Hora con mayor volumen
+  const hourCounts = {};
+  LOTTO_CONFIG[currentLotto].hours.forEach(h => { hourCounts[h] = 0; });
+  list.forEach(r => {
+    if (hourCounts[r.hora] !== undefined) hourCounts[r.hora]++;
+  });
+  const topHourEntry = Object.entries(hourCounts).sort((a, b) => b[1] - a[1])[0];
+
+  // Top llamadas en ventana de 11 sorteos para el último animal
+  const lastDraw = list[list.length - 1];
+  const win11 = computeSameDayWindowCalls(list, lastDraw.animal, 11);
+  const top11Str = win11.ranked.slice(0, 3).map(x => `${x.name} (${x.pct}%)`).join(", ") || "sin datos claros";
+
+  return {
+    title: `Análisis de Patrones & Lógica V2.5 (${lotLabel})`,
+    badge: `${list.length} sorteos`,
+    badgeClass: "v-high",
+    blocks: [
+      {
+        heading: "Cómo pondera hoy el algoritmo",
+        items: [
+          "<b>Top 10 Mixto:</b> combina hasta 7 candidatos locales (atraso relativo al ciclo medio, frecuencia en la hora objetivo y transiciones +1, +2, +3) + hasta 3 candidatos por secuencia cruzada.",
+          "<b>Ventana de 11 sorteos y cortes fijos:</b> agrupa la jornada alrededor de los cortes de 10:00 AM y 3:00 PM y excluye animales ya salidos antes de la hora evaluada."
+        ]
+      },
+      {
+        heading: "Comportamiento observado en tu base",
+        items: [
+          `Se registran <b>${sameDayRepeats}</b> repeticiones consecutivas del mismo animal dentro de la misma fecha.`,
+          `La hora con mayor concentración de registros en ${lotLabel} es <b>${topHourEntry ? formatHour(topHourEntry[0]) : "--"}</b> (${topHourEntry ? topHourEntry[1] : 0} sorteos).`,
+          `Tras <b>${lastDraw.animal}</b>, los animales con mayor recurrencia en ventanas de 11 sorteos del mismo día son: <b>${top11Str}</b>.`
+        ]
+      },
+      {
+        heading: "Limitación estadística real",
+        items: [
+          "En sorteos de 38 opciones (0, 00 y 01–36), los patrones históricos muestran <b>inclinaciones o concentraciones relativas</b>, nunca certeza absoluta: un animal con poco atraso o baja frecuencia en la hora igual puede salir si el sorteo es equiprobable."
+        ]
+      }
+    ]
+  };
+}
+
+function evaluateTripletaQuery(animalsArr, list, stats, targetHour, outTodaySet) {
+  const picked = animalsArr.slice(0, 3);
+  const evals = picked.map(a => evaluateSingleAnimalProspect(a, list, stats, targetHour, outTodaySet));
+
+  const items = evals.map(ev => {
+    const statusLine = `<b>${ev.animalObj.num} ${ev.animalObj.emoji} ${ev.animalObj.name}</b> → <span class="verdict-pill ${ev.pillClass}">${ev.level}</span>`;
+    const detailLine = `Atr: ${ev.delay} (ciclo ~${ev.cycle.toFixed(1)}) • Hora ${formatHour(targetHour)}: ${ev.hHits}x (${ev.hourPct}%) • +1..+3 tras último: ${ev.seqTotal}.`;
+    const extra = ev.reasonsFor[0] || ev.reasonsAgainst[0] || "";
+    return `${statusLine}<br><span style="color:var(--muted);font-size:0.73rem;">${detailLine} ${extra}</span>`;
+  });
+
+  return {
+    title: `Evaluación de Tripleta (${picked.map(a => `${a.num} ${a.name}`).join(" - ")})`,
+    badge: `Hora ${formatHour(targetHour)}`,
+    badgeClass: "v-med",
+    blocks: [
+      {
+        heading: "Lectura individual de los 3 animales",
+        items
+      },
+      {
+        heading: "Criterio conjunto",
+        items: [
+          "Una tripleta equilibrada suele combinar al menos un animal con atraso cercano o superior a su ciclo medio con otro que tenga buena respuesta en la franja horaria o en la ventana de 11 sorteos.",
+          "Si alguno ya salió antes de la hora consultada en la jornada activa, su peso para lo que resta del día baja."
+        ]
+      }
+    ]
+  };
+}
+
+function runAnalystEngine() {
+  const qInput = document.getElementById("analystQuestionInput");
+  const outBox = document.getElementById("analystResponseBox");
+  if (!qInput || !outBox) return;
+
+  const qRaw = qInput.value.trim();
+  const qNorm = normalizeText(qRaw);
+  const list = getLottoData();
+
+  if (list.length === 0) {
+    outBox.innerHTML = `<div style="color:var(--muted);">Carga primero sorteos en <b>Cargar / JSON</b> para que el analista pueda revisar tu base.</div>`;
+    return;
+  }
+
+  const stats = computeStats(list);
+  const activeISO = getActiveJourneyDate(list);
+  const targetHour = Number(document.getElementById("targetHourSelect")?.value || 10);
+  const outTodaySet = new Set(
+    list.filter(r => r.fecha === activeISO && Number(r.hora) < targetHour).map(r => r.animal)
+  );
+
+  const mentionedAnimals = extractAnimalsFromQuery(qRaw);
+  let resultObj = null;
+
+  const wantsTripleta = qNorm.includes("tripleta");
+  const wantsWhyAppeared =
+    qNorm.includes("por que salio") ||
+    qNorm.includes("porque salio") ||
+    qNorm.includes("por qué salió") ||
+    qNorm.includes("no lo daba") ||
+    qNorm.includes("no daba");
+  const wantsPatternOrAlgo =
+    qNorm.includes("patron") ||
+    qNorm.includes("patrón") ||
+    qNorm.includes("algoritmo") ||
+    qNorm.includes("logica") ||
+    qNorm.includes("lógica") ||
+    qNorm.includes("funcionan");
+
+  if (wantsTripleta) {
+    let tripAnimals = mentionedAnimals;
+    if (tripAnimals.length < 3 && savedTripleta && Array.isArray(savedTripleta.animals)) {
+      tripAnimals = savedTripleta.animals.map(n => findAnimalByName(n)).filter(Boolean);
+    }
+    if (tripAnimals.length < 3 && lastGeneratedTripletaNames.length === 3) {
+      tripAnimals = lastGeneratedTripletaNames.map(n => findAnimalByName(n)).filter(Boolean);
+    }
+    if (tripAnimals.length >= 3) {
+      resultObj = evaluateTripletaQuery(tripAnimals, list, stats, targetHour, outTodaySet);
+    }
+  }
+
+  if (!resultObj && wantsWhyAppeared) {
+    const targetAni = mentionedAnimals[0] || findAnimalByName(list[list.length - 1].animal) || ANIMALITOS[0];
+    resultObj = explainWhyAnimalAppeared(targetAni, list, stats);
+  }
+
+  if (!resultObj && wantsPatternOrAlgo && mentionedAnimals.length === 0) {
+    resultObj = analyzePatternsAndAlgorithm(list, stats);
+  }
+
+  if (!resultObj && mentionedAnimals.length >= 3) {
+    resultObj = evaluateTripletaQuery(mentionedAnimals, list, stats, targetHour, outTodaySet);
+  }
+
+  if (!resultObj && mentionedAnimals.length >= 1) {
+    const aObj = mentionedAnimals[0];
+    const prospect = evaluateSingleAnimalProspect(aObj, list, stats, targetHour, outTodaySet);
+    resultObj = {
+      title: `Análisis de ${aObj.num} ${aObj.emoji} ${aObj.name} (${LOTTO_CONFIG[currentLotto].label})`,
+      badge: prospect.level,
+      badgeClass: prospect.pillClass,
+      blocks: [
+        {
+          heading: "Factores a favor / señales",
+          items: prospect.reasonsFor.length > 0 ? prospect.reasonsFor : ["Sin señal destacada fuerte en este momento."]
+        },
+        {
+          heading: "Factores en contra / límites",
+          items: prospect.reasonsAgainst.length > 0 ? prospect.reasonsAgainst : ["Sin restricciones activas."]
+        }
+      ]
+    };
+  }
+
+  if (!resultObj) {
+    resultObj = analyzePatternsAndAlgorithm(list, stats);
+  }
+
+  outBox.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+      <b style="font-size:0.88rem;color:var(--text);">${resultObj.title}</b>
+      <span class="verdict-pill ${resultObj.badgeClass}">${resultObj.badge}</span>
+    </div>
+    ${resultObj.blocks.map(b => `
+      <div class="analyst-block">
+        <div class="analyst-block-title">${b.heading}</div>
+        <ul class="analyst-list">
+          ${b.items.map(it => `<li>${it}</li>`).join("")}
+        </ul>
+      </div>
+    `).join("")}
+  `;
 }
 
 // ============================================================
