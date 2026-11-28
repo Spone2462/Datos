@@ -240,6 +240,83 @@
     flex-wrap: wrap;
   }
 
+  /* Explorador Semanal en Matriz (Horas x Días) */
+  .week-toolbar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .week-toolbar select {
+    flex: 1;
+    min-width: 180px;
+    font-size: 0.78rem;
+    padding: 7px 9px;
+  }
+  .week-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  .week-matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+    min-width: 540px;
+  }
+  .week-matrix th, .week-matrix td {
+    border: 1px solid var(--border);
+    padding: 6px 5px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .week-matrix th {
+    background: var(--card2);
+    color: var(--text);
+    font-weight: 800;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .week-matrix th.hour-col, .week-matrix td.hour-cell {
+    background: var(--card);
+    color: var(--muted);
+    font-weight: 700;
+    white-space: nowrap;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  .week-matrix th.hour-col { z-index: 3; }
+  .cell-chip {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    cursor: pointer;
+    padding: 2px 3px;
+    border-radius: 6px;
+    transition: background 0.12s;
+  }
+  .cell-chip:hover { background: var(--card2); }
+  .cell-num {
+    font-size: 0.65rem;
+    font-weight: 900;
+    color: var(--amber);
+  }
+  .cell-ani {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.15;
+  }
+  .cell-empty {
+    color: rgba(148, 163, 184, 0.35);
+    font-size: 0.7rem;
+  }
+
   /* Pronóstico y Top 10 */
   .today-pills {
     display: flex;
@@ -594,7 +671,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.4.4</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.4.5</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -916,6 +993,20 @@
       </div>
     </div>
 
+    <!-- EXPLORADOR SEMANAL POR LOTES (HORAS x DÍAS) -->
+    <div class="card">
+      <div class="card-title">
+        <span>📅 Explorador por Semanas (Horas × Días)</span>
+        <span class="sub" id="weekRangeBadge">0 semanas</span>
+      </div>
+      <div class="week-toolbar">
+        <button class="btn btn-dark" style="padding:7px 10px;" onclick="shiftWeek(-1)">◀</button>
+        <select id="weekBatchSelect" onchange="renderWeeklyMatrix()"></select>
+        <button class="btn btn-dark" style="padding:7px 10px;" onclick="shiftWeek(1)">▶</button>
+      </div>
+      <div id="weekMatrixContainer"></div>
+    </div>
+
     <!-- Últimos 25 registros -->
     <div class="card">
       <div class="card-title">
@@ -998,6 +1089,7 @@ let dayCutCache = null;
 let userPickedSeqAnimal = false;
 let lastGeneratedTripletaNames = [];
 let lastConflicts = [];
+let weekBatchesCache = [];
 
 const LOTTO_CONFIG = {
   lotto:    { label: "Lotto Activo",  hours: [8,9,10,11,12,13,14,15,16,17,18,19] },
@@ -1076,6 +1168,12 @@ function formatHour(h) {
   return hr + ":00 AM";
 }
 
+function formatShortHour(h) {
+  const hr = Number(h);
+  const base = hr === 12 ? "12:00 PM" : (hr > 12 ? (hr - 12) + ":00 PM" : hr + ":00 AM");
+  return base.padStart(8, "0");
+}
+
 function toTimestamp(fecha, hora) {
   return new Date(`${fecha}T${String(Number(hora)).padStart(2, "0")}:00:00`).getTime();
 }
@@ -1119,6 +1217,167 @@ function saveDB() {
     showToast("⚠️ No se pudo guardar en el navegador (espacio lleno)");
   }
   updateCounters();
+}
+
+// ============================================================
+// EXPLORADOR POR SEMANAS (MATRIZ HORAS x DÍAS)
+// ============================================================
+function getWeekStartISO(isoDate) {
+  const parts = String(isoDate || "").split("-");
+  if (parts.length !== 3) return isoDate;
+  const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
+  if (isNaN(dt.getTime())) return isoDate;
+  const day = dt.getDay(); // 0=Dom, 1=Lun ... 6=Sab
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  dt.setDate(dt.getDate() + diffToMon);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function buildWeekBatches(list) {
+  const byWeek = new Map();
+  list.forEach(r => {
+    if (!r.fecha) return;
+    const wkStart = getWeekStartISO(r.fecha);
+    if (!byWeek.has(wkStart)) {
+      byWeek.set(wkStart, { weekStart: wkStart, dates: new Set(), items: [] });
+    }
+    const entry = byWeek.get(wkStart);
+    entry.dates.add(r.fecha);
+    entry.items.push(r);
+  });
+
+  // Ordenar semanas de la más reciente a la más antigua
+  return Array.from(byWeek.values())
+    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
+    .map(w => {
+      const sortedDates = Array.from(w.dates).sort((a, b) => a.localeCompare(b));
+      const minD = sortedDates[0];
+      const maxD = sortedDates[sortedDates.length - 1];
+      return {
+        key: w.weekStart,
+        dates: sortedDates,
+        label: `${minD} → ${maxD} (${w.items.length} sor.)`,
+        items: w.items
+      };
+    });
+}
+
+function populateWeekSelect() {
+  const sel = document.getElementById("weekBatchSelect");
+  const badge = document.getElementById("weekRangeBadge");
+  if (!sel) return;
+
+  const prevKey = sel.value;
+  const list = getLottoData();
+  weekBatchesCache = buildWeekBatches(list);
+
+  if (badge) {
+    badge.textContent = `${weekBatchesCache.length} semana(s)`;
+  }
+
+  if (weekBatchesCache.length === 0) {
+    sel.innerHTML = `<option value="">Sin semanas cargadas</option>`;
+    return;
+  }
+
+  sel.innerHTML = weekBatchesCache.map(w =>
+    `<option value="${w.key}">${w.label}</option>`
+  ).join("");
+
+  if (prevKey && weekBatchesCache.some(w => w.key === prevKey)) {
+    sel.value = prevKey;
+  } else {
+    sel.value = weekBatchesCache[0].key;
+  }
+}
+
+function shiftWeek(delta) {
+  const sel = document.getElementById("weekBatchSelect");
+  if (!sel || weekBatchesCache.length === 0) return;
+  const idx = weekBatchesCache.findIndex(w => w.key === sel.value);
+  const nextIdx = idx + delta;
+  if (nextIdx >= 0 && nextIdx < weekBatchesCache.length) {
+    sel.value = weekBatchesCache[nextIdx].key;
+    renderWeeklyMatrix();
+  }
+}
+
+function renderWeeklyMatrix() {
+  const container = document.getElementById("weekMatrixContainer");
+  if (!container) return;
+
+  populateWeekSelect();
+
+  if (weekBatchesCache.length === 0) {
+    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">No hay sorteos cargados para armar la vista semanal.</div>`;
+    return;
+  }
+
+  const selKey = document.getElementById("weekBatchSelect")?.value || weekBatchesCache[0].key;
+  const weekObj = weekBatchesCache.find(w => w.key === selKey) || weekBatchesCache[0];
+  const hours = LOTTO_CONFIG[currentLotto].hours;
+
+  const lookup = new Map();
+  weekObj.items.forEach(r => {
+    lookup.set(`${r.fecha}|${Number(r.hora)}`, r);
+  });
+
+  const headerCells = weekObj.dates.map(d => {
+    const dt = new Date(d + "T12:00:00");
+    const dayShort = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][dt.getDay()] || "";
+    return `<th>${dayShort}<br><span style="font-weight:600;color:var(--blue);font-size:0.66rem;">${d}</span></th>`;
+  }).join("");
+
+  const bodyRows = hours.map(h => {
+    const tds = weekObj.dates.map(d => {
+      const rec = lookup.get(`${d}|${Number(h)}`);
+      if (!rec) {
+        return `<td><span class="cell-empty">·</span></td>`;
+      }
+      const aniObj = findAnimalByName(rec.animal) || { num: rec.numero, emoji: "", name: rec.animal };
+      return `
+        <td>
+          <div class="cell-chip" title="Toca para eliminar si está mal fechado"
+               onclick="confirmarBorrarCelda('${rec.loteria}','${rec.fecha}',${rec.hora},'${aniObj.num} ${aniObj.name}')">
+            <span class="cell-num">${aniObj.num}</span>
+            <span class="cell-ani">${aniObj.emoji} ${aniObj.name}</span>
+          </div>
+        </td>
+      `;
+    }).join("");
+
+    return `
+      <tr>
+        <td class="hour-cell">${formatShortHour(h)}</td>
+        ${tds}
+      </tr>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="week-scroll">
+      <table class="week-matrix">
+        <thead>
+          <tr>
+            <th class="hour-col">Horario</th>
+            ${headerCells}
+          </tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+    </div>
+    <div style="font-size:0.68rem;color:var(--muted);margin-top:6px;">
+      * Desliza horizontalmente para ver todos los días de la semana. Toca cualquier animal si necesitas borrar un sorteo fuera de lugar.
+    </div>
+  `;
+}
+
+function confirmarBorrarCelda(loteria, fecha, hora, label) {
+  if (!confirm(`¿Eliminar ${label} del ${fecha} a las ${formatHour(hora)}?`)) return;
+  eliminarRegistro(loteria, fecha, hora);
 }
 
 // ============================================================
@@ -1167,7 +1426,6 @@ function auditarBaseDeDatos(showBanner = true) {
     if (distinctAnimals.length === 1) {
       cleanDB.push(distinctAnimals[0]);
     } else if (distinctAnimals.length > 1) {
-      // Mantiene el primero para no perder el slot y reporta el conflicto para decisión manual
       cleanDB.push(distinctAnimals[0]);
       conflicts.push({
         loteria: grp.loteria,
@@ -2574,6 +2832,7 @@ function renderAll() {
   renderPronostico();
   renderAnimalStats();
   renderSecuencias();
+  renderWeeklyMatrix();
   renderHistory();
 }
 
