@@ -671,7 +671,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.4.5</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.4.7</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -721,6 +721,10 @@
       <div id="todayOutWrap" style="display:none;">
         <label>Ya salieron antes de esta hora en la jornada activa (no se repiten):</label>
         <div class="today-pills" id="todayOutPills"></div>
+      </div>
+
+      <div class="league-note" id="dayPatternBanner">
+        Leyendo comportamiento de la jornada...
       </div>
 
       <div class="league-note" id="leagueSummaryNote">
@@ -824,7 +828,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 3: SECUENCIAS CRUZADAS + SECUENCIA INTERNA -->
+  <!-- SECCIÓN 3: SECUENCIAS CRUZADAS + SECUENCIA INTERNA + CAMBIOS/PATRONES -->
   <div id="sec-secuencias" class="section">
     <div class="card">
       <div class="card-title">
@@ -889,6 +893,18 @@
             <option value="19">7:00 PM</option>
           </select>
         </div>
+      </div>
+    </div>
+
+    <!-- AVISOS DE CAMBIOS, SALTOS Y PATRONES DIARIOS -->
+    <div class="card">
+      <div class="card-title">
+        <span>🚨 Avisos de Cambios, Saltos y Patrones Diarios</span>
+        <span class="sub" id="deepPatternsBadge">Escaneando base</span>
+      </div>
+      <div id="deepPatternsAlert" class="auto-alert" style="display:none;"></div>
+      <div id="deepPatternsBody" style="font-size:0.78rem;color:var(--muted);">
+        Analizando cambios de sucesor, saltos de casillas y combinaciones del día...
       </div>
     </div>
 
@@ -1082,7 +1098,7 @@ const ANIMALITOS = [
 const STORAGE_KEY = "animalitos_pro_v2_db";
 const SAVED_TRIPLETA_KEY = "animalitos_pro_saved_tripleta_v1";
 const DAY_CUT_TRIPLETA_KEY = "animalitos_pro_day_cut_tripleta_v1";
-let currentLotto = "lotto"; // 'lotto' | 'granjita' | 'ruleta'
+let currentLotto = "lotto";
 let db = [];
 let savedTripleta = null;
 let dayCutCache = null;
@@ -1161,6 +1177,16 @@ function findAnimalByNum(num) {
   return ANIMALITOS.find(a => a.num === padded) || null;
 }
 
+function getOfficialIndex(animalName) {
+  const clean = normalizeText(animalName);
+  return ANIMALITOS.findIndex(a => normalizeText(a.name) === clean);
+}
+
+function formatStepDelta(delta) {
+  if (delta === 0) return "0 casillas";
+  return (delta > 0 ? `+${delta}` : `${delta}`) + " cas.";
+}
+
 function formatHour(h) {
   const hr = Number(h);
   if (hr === 12) return "12:00 PM";
@@ -1227,7 +1253,7 @@ function getWeekStartISO(isoDate) {
   if (parts.length !== 3) return isoDate;
   const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
   if (isNaN(dt.getTime())) return isoDate;
-  const day = dt.getDay(); // 0=Dom, 1=Lun ... 6=Sab
+  const day = dt.getDay();
   const diffToMon = day === 0 ? -6 : 1 - day;
   dt.setDate(dt.getDate() + diffToMon);
   const y = dt.getFullYear();
@@ -1249,7 +1275,6 @@ function buildWeekBatches(list) {
     entry.items.push(r);
   });
 
-  // Ordenar semanas de la más reciente a la más antigua
   return Array.from(byWeek.values())
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
     .map(w => {
@@ -1915,6 +1940,285 @@ function computeStats(list) {
   };
 }
 
+function getAnimalNumberValue(numStr) {
+  if (numStr === "00") return -1;
+  return Number(numStr);
+}
+
+function renderDayPattern(list, stats, activeISO, outTodaySet) {
+  const banner = document.getElementById("dayPatternBanner");
+  if (!banner) return;
+
+  const todayDraws = list.filter(r => r.fecha === activeISO);
+  if (todayDraws.length === 0) {
+    banner.innerHTML = `Sin sorteos registrados en <b>${formatDateDisplay(activeISO)}</b> para detectar tendencia del día.`;
+    return;
+  }
+
+  const sortedFreqs = ANIMALITOS.map(a => stats.freq[a.name] || 0).sort((a, b) => a - b);
+  const medianFreq = sortedFreqs[Math.floor(sortedFreqs.length / 2)] || 0;
+
+  let lowFreqCount = 0;
+  let evenCount = 0;
+  let lowRangeCount = 0;
+  let highRangeCount = 0;
+
+  todayDraws.forEach(r => {
+    const aObj = findAnimalByName(r.animal);
+    const f = stats.freq[r.animal] || 0;
+    if (f <= medianFreq) lowFreqCount++;
+
+    if (aObj) {
+      const val = getAnimalNumberValue(aObj.num);
+      if (val >= 0 && val % 2 === 0) evenCount++;
+      if (val >= 1 && val <= 18) lowRangeCount++;
+      if (val >= 19 && val <= 36) highRangeCount++;
+    }
+  });
+
+  const n = todayDraws.length;
+  const oddCount = n - evenCount;
+  const clues = [];
+  let matchingPool = [];
+
+  if (lowFreqCount >= Math.ceil(n * 0.6)) {
+    clues.push(`están saliendo <b>animales de baja frecuencia</b> (${lowFreqCount}/${n} sorteos)`);
+    matchingPool = ANIMALITOS.filter(a =>
+      !outTodaySet.has(a.name) && (stats.freq[a.name] || 0) <= medianFreq
+    );
+  } else if (evenCount >= Math.ceil(n * 0.65)) {
+    clues.push(`predominan los <b>números pares</b> (${evenCount}/${n} sorteos)`);
+    matchingPool = ANIMALITOS.filter(a => {
+      if (outTodaySet.has(a.name)) return false;
+      const v = getAnimalNumberValue(a.num);
+      return v >= 0 && v % 2 === 0;
+    });
+  } else if (oddCount >= Math.ceil(n * 0.65)) {
+    clues.push(`predominan los <b>números impares</b> (${oddCount}/${n} sorteos)`);
+    matchingPool = ANIMALITOS.filter(a => {
+      if (outTodaySet.has(a.name)) return false;
+      const v = getAnimalNumberValue(a.num);
+      return v > 0 && v % 2 === 1;
+    });
+  } else if (highRangeCount >= Math.ceil(n * 0.6)) {
+    clues.push(`cargados hacia la <b>zona alta 19–36</b> (${highRangeCount}/${n} sorteos)`);
+    matchingPool = ANIMALITOS.filter(a => {
+      if (outTodaySet.has(a.name)) return false;
+      const v = getAnimalNumberValue(a.num);
+      return v >= 19 && v <= 36;
+    });
+  } else if (lowRangeCount >= Math.ceil(n * 0.6)) {
+    clues.push(`cargados hacia la <b>zona baja 01–18</b> (${lowRangeCount}/${n} sorteos)`);
+    matchingPool = ANIMALITOS.filter(a => {
+      if (outTodaySet.has(a.name)) return false;
+      const v = getAnimalNumberValue(a.num);
+      return v >= 1 && v <= 18;
+    });
+  } else {
+    clues.push(`la jornada va <b>mixta / repartida</b> (${lowFreqCount}/${n} baja freq., ${evenCount} pares / ${oddCount} impares)`);
+    matchingPool = ANIMALITOS.filter(a => !outTodaySet.has(a.name) && (stats.freq[a.name] || 0) <= medianFreq);
+  }
+
+  const picks = matchingPool
+    .sort((a, b) => (stats.delays[b.name] || 0) - (stats.delays[a.name] || 0))
+    .slice(0, 5)
+    .map(a => `${a.num} ${a.name}`);
+
+  banner.innerHTML =
+    `<b>Lectura del día (${n} sorteos):</b> hoy ${clues.join(" y ")}. ` +
+    (picks.length > 0 ? `Afinidad pendiente: <b>${picks.join(", ")}</b>.` : "");
+}
+
+function analyzeDeepPatterns(list) {
+  const alerts = [];
+  const findings = [];
+
+  if (!Array.isArray(list) || list.length < 8) {
+    return { alerts, findings };
+  }
+
+  const mid = Math.floor(list.length / 2);
+  const halves = [list.slice(0, mid), list.slice(mid)];
+
+  function mapNext1(arr) {
+    const counts = {};
+    const totals = {};
+    for (let i = 0; i < arr.length - 1; i++) {
+      const a = arr[i].animal;
+      const b = arr[i + 1].animal;
+      if (!counts[a]) counts[a] = {};
+      counts[a][b] = (counts[a][b] || 0) + 1;
+      totals[a] = (totals[a] || 0) + 1;
+    }
+    return { counts, totals };
+  }
+
+  const h1 = mapNext1(halves[0]);
+  const h2 = mapNext1(halves[1]);
+
+  ANIMALITOS.forEach(a => {
+    const t = a.name;
+    const n1 = h1.totals[t] || 0;
+    const n2 = h2.totals[t] || 0;
+    if (n1 >= 3 && n2 >= 3) {
+      const top1 = Object.entries(h1.counts[t] || {}).sort((x, y) => y[1] - x[1])[0];
+      const top2 = Object.entries(h2.counts[t] || {}).sort((x, y) => y[1] - x[1])[0];
+      if (top1 && top2 && top1[0] !== top2[0]) {
+        const pct1 = Math.round((top1[1] / n1) * 100);
+        const pct2 = Math.round((top2[1] / n2) * 100);
+        alerts.push(`Cambio tras <b>${t}</b>: antes <b>${top1[0]}</b> (${pct1}%) → ahora <b>${top2[0]}</b> (${pct2}%).`);
+        findings.push({
+          type: "Cambio de sucesor",
+          title: `Tras ${t}: ${top1[0]} (${pct1}%) → ${top2[0]} (${pct2}%)`,
+          detail: `Tramo previo (${n1} sal.) vs. tramo reciente (${n2} sal.)`,
+          weight: top1[1] + top2[1]
+        });
+      }
+    }
+  });
+
+  const deltas = [];
+  for (let i = 1; i < list.length; i++) {
+    const idxPrev = getOfficialIndex(list[i - 1].animal);
+    const idxCur = getOfficialIndex(list[i].animal);
+    if (idxPrev >= 0 && idxCur >= 0) {
+      deltas.push({
+        idx: i,
+        delta: idxCur - idxPrev,
+        fecha: list[i].fecha,
+        hora: list[i].hora,
+        animal: list[i].animal
+      });
+    }
+  }
+
+  if (deltas.length >= 3) {
+    const lastTwo = deltas.slice(-2);
+    const dA = lastTwo[0].delta;
+    const dB = lastTwo[1].delta;
+    const signA = dA > 0 ? "+" : (dA < 0 ? "-" : "0");
+    const signB = dB > 0 ? "+" : (dB < 0 ? "-" : "0");
+
+    let similarMatches = 0;
+    const nextAnimalsAfterPattern = {};
+
+    for (let k = 0; k < deltas.length - 2; k++) {
+      const cA = deltas[k].delta;
+      const cB = deltas[k + 1].delta;
+      const sameSignA = (cA > 0 && signA === "+") || (cA < 0 && signA === "-") || (cA === 0 && signA === "0");
+      const sameSignB = (cB > 0 && signB === "+") || (cB < 0 && signB === "-") || (cB === 0 && signB === "0");
+
+      const closeStep = Math.abs(cA - dA) <= 3 && Math.abs(cB - dB) <= 3;
+      if ((sameSignA && sameSignB && closeStep) || closeStep) {
+        similarMatches++;
+        const afterIdx = deltas[k + 1].idx + 1;
+        if (afterIdx < list.length) {
+          const nxtAni = list[afterIdx].animal;
+          nextAnimalsAfterPattern[nxtAni] = (nextAnimalsAfterPattern[nxtAni] || 0) + 1;
+        }
+      }
+    }
+
+    const topAfter = Object.entries(nextAnimalsAfterPattern).sort((x, y) => y[1] - x[1])[0];
+    findings.push({
+      type: "Saltos / Sentido",
+      title: `Últimos saltos: ${formatStepDelta(dA)} → ${formatStepDelta(dB)}`,
+      detail: similarMatches > 0 && topAfter
+        ? `${similarMatches} tramo(s) de saltos parecidos en historial • luego salió ${topAfter[0]} (${topAfter[1]}x)`
+        : `Sin suficientes tramos previos parecidos para comparar`,
+      weight: similarMatches + 2
+    });
+  }
+
+  const byDate = new Map();
+  list.forEach(r => {
+    if (!r.fecha) return;
+    if (!byDate.has(r.fecha)) byDate.set(r.fecha, []);
+    byDate.get(r.fecha).push(r);
+  });
+
+  const activeISO = getActiveJourneyDate(list);
+  const todayAnimals = Array.from(new Set((byDate.get(activeISO) || []).map(r => r.animal)));
+
+  if (todayAnimals.length >= 2) {
+    const pairCounts = new Map();
+    for (let i = 0; i < todayAnimals.length; i++) {
+      for (let j = i + 1; j < todayAnimals.length; j++) {
+        const pairKey = [todayAnimals[i], todayAnimals[j]].sort().join(" + ");
+        pairCounts.set(pairKey, 0);
+      }
+    }
+
+    byDate.forEach((draws, fechaKey) => {
+      if (fechaKey === activeISO) return;
+      const setDay = new Set(draws.map(d => d.animal));
+      pairCounts.forEach((count, pairKey) => {
+        const [p1, p2] = pairKey.split(" + ");
+        if (setDay.has(p1) && setDay.has(p2)) {
+          pairCounts.set(pairKey, count + 1);
+        }
+      });
+    });
+
+    const repeatedPairs = Array.from(pairCounts.entries())
+      .filter(([, cnt]) => cnt > 0)
+      .sort((a, b) => b[1] - a[1]);
+
+    if (repeatedPairs.length > 0) {
+      const [bestPair, bestCnt] = repeatedPairs[0];
+      alerts.push(`Coincidencia diaria repetida: el par <b>${bestPair}</b> ya salió el mismo día en <b>${bestCnt}</b> fecha(s) previa(s).`);
+      findings.push({
+        type: "Patrón mismo día",
+        title: `Par del día repetido: ${bestPair}`,
+        detail: `Coincidió el mismo día en ${bestCnt} jornada(s) anterior(es)`,
+        weight: bestCnt + 3
+      });
+    }
+  }
+
+  findings.sort((a, b) => b.weight - a.weight);
+  return { alerts, findings: findings.slice(0, 8) };
+}
+
+function renderDeepPatterns() {
+  const alertEl = document.getElementById("deepPatternsAlert");
+  const bodyEl = document.getElementById("deepPatternsBody");
+  const badgeEl = document.getElementById("deepPatternsBadge");
+  if (!bodyEl) return;
+
+  const list = getLottoData();
+  const { alerts, findings } = analyzeDeepPatterns(list);
+
+  if (badgeEl) {
+    badgeEl.textContent = `${findings.length} señal(es) • ${alerts.length} aviso(s)`;
+  }
+
+  if (alertEl) {
+    if (alerts.length > 0) {
+      alertEl.style.display = "block";
+      alertEl.innerHTML = `<b>⚠️ Avisos detectados:</b><br>${alerts.slice(0, 4).join("<br>")}`;
+    } else {
+      alertEl.style.display = "none";
+      alertEl.innerHTML = "";
+    }
+  }
+
+  if (findings.length === 0) {
+    bodyEl.innerHTML = `Aún no hay suficientes sorteos en esta lotería para comparar tramos, saltos de casillas y coincidencias del día.`;
+    return;
+  }
+
+  bodyEl.innerHTML = findings.map(f => `
+    <div class="seq-row top-hit">
+      <div>
+        <div><b>${f.title}</b></div>
+        <div class="seq-sub">${f.type} • ${f.detail}</div>
+      </div>
+      <span class="badge-purple">${f.type}</span>
+    </div>
+  `).join("");
+}
+
 function computeSameDayWindowCalls(list, triggerAnimal, windowSpan = 11) {
   const hitCount = {};
   const windowHits = {};
@@ -2231,6 +2535,7 @@ function renderPronostico() {
   if (list.length === 0) {
     lastBox.textContent = "Sin datos cargados";
     outWrap.style.display = "none";
+    renderDayPattern([], computeStats([]), activeISO, new Set());
     top10El.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;">Carga resultados en la pestaña "Cargar / JSON" para generar pronósticos.</div>`;
     tripEl.innerHTML = "";
     renderSavedTripleta([], new Set(), computeStats([]), 8);
@@ -2261,8 +2566,8 @@ function renderPronostico() {
   }
 
   const stats = computeStats(list);
+  renderDayPattern(list, stats, activeISO, outTodaySet);
 
-  // Top 10 Mixto intacto: 7 Top local + 3 Cruce
   const viable = ANIMALITOS
     .filter(a => !outTodaySet.has(a.name))
     .map(a => {
@@ -2757,6 +3062,7 @@ function renderSecuencias() {
   const sameSummaryEl = document.getElementById("sameSummaryBox");
 
   renderAutoBanner(originKey, targetKey, windowMode, hourFilter);
+  renderDeepPatterns();
 
   const originLabel = LOTTO_CONFIG[originKey].label;
   const targetLabel = LOTTO_CONFIG[targetKey].label;
