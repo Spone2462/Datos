@@ -676,7 +676,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.2</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.3</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -768,7 +768,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 2: MANUAL & TRIPLETA (ARMADOR + MAPA 11 SORTEOS POR ANIMAL) -->
+  <!-- SECCIÓN 2: MANUAL & TRIPLETA (ARMADOR + TOP 5 FUERZA + MAPA 11 SORTEOS POR ANIMAL) -->
   <div id="sec-manual_builder" class="section">
     <div class="card">
       <div class="card-title">
@@ -798,6 +798,15 @@
         <button class="btn btn-dark" onclick="copyBuilderTripleta()">📋 Copiar Tripleta</button>
         <button class="btn btn-danger" onclick="clearBuilderTripleta()">🗑️ Borrar Tripleta</button>
       </div>
+    </div>
+
+    <!-- TOP 5 DE MAYOR FUERZA -->
+    <div class="card">
+      <div class="card-title">
+        <span>🏆 Top 5 de Mayor Fuerza</span>
+        <span class="sub" id="top5StrengthBadge">Ranking de fuerza</span>
+      </div>
+      <div id="top5StrengthContainer"></div>
     </div>
 
     <div class="card">
@@ -2775,7 +2784,7 @@ function copiarTexto(txt) {
 }
 
 // ============================================================
-// PESTAÑA MANUAL & TRIPLETA (HORA PICO + MAPA 11 SORTEOS + ROJO SELECTIVO)
+// PESTAÑA MANUAL & TRIPLETA (FUERZA CALIBRADA + TOP 5 + ROJO SELECTIVO)
 // ============================================================
 function getBestHourForAnimal(list, animalName) {
   const hourCounts = {};
@@ -2794,6 +2803,32 @@ function getBestHourForAnimal(list, animalName) {
   const drawsInBestH = list.filter(r => Number(r.hora) === bestH).length;
   const pct = drawsInBestH > 0 ? ((hits / drawsInBestH) * 100).toFixed(1) : "0.0";
   return { hour: bestH, label: formatHour(bestH), hits, pct };
+}
+
+function computeAnimalStrengthScore(name, list, stats, dayScores) {
+  const totalHits = stats.freq[name] || 0;
+  const obsPct = list.length > 0 ? ((totalHits / list.length) * 100) : 0;
+  const bestH = getBestHourForAnimal(list, name);
+  const delay = stats.delays[name] || 0;
+  const cycle = stats.avgIntervals[name] || 38;
+  const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.2);
+  const dayBoost = Math.min(24, Math.round((dayScores[name] || 0) * 0.22));
+
+  const rawPoints =
+    obsPct * 14.5 +
+    Number(bestH.pct) * 5.2 +
+    cycleRatio * 14.0 +
+    dayBoost;
+
+  const strengthPct = Math.min(96, Math.max(15, Math.round(rawPoints)));
+
+  return {
+    strengthPct,
+    obsPct,
+    bestH,
+    delay,
+    totalHits
+  };
 }
 
 function getNext11TopForAnimal(list, triggerName, limit = 11) {
@@ -2899,6 +2934,7 @@ function renderManualBuilderTab() {
   const list = getLottoData();
   const badge = document.getElementById("builderLottoBadge");
   const tableBox = document.getElementById("builderTripletaTable");
+  const top5Box = document.getElementById("top5StrengthContainer");
   const mapBox = document.getElementById("allAnimals11Map");
   const ctxNote = document.getElementById("builderDayContextNote");
   if (!tableBox || !mapBox) return;
@@ -2913,6 +2949,46 @@ function renderManualBuilderTab() {
   const chosen = getSelectedBuilderTripleta();
   const stats = computeStats(list);
   const dayScores = computeDayAffinityScores(list, todayDraws, outTodaySet, stats);
+
+  const strengthByAnimal = {};
+  ANIMALITOS.forEach(a => {
+    strengthByAnimal[a.name] = computeAnimalStrengthScore(a.name, list, stats, dayScores);
+  });
+
+  // Top 5 de Mayor Fuerza
+  if (top5Box) {
+    if (list.length === 0) {
+      top5Box.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para calcular el Top 5 de fuerza.</div>`;
+    } else {
+      const top5List = [...ANIMALITOS]
+        .filter(a => !outTodaySet.has(a.name))
+        .map(a => ({ ...a, info: strengthByAnimal[a.name] }))
+        .sort((a, b) => b.info.strengthPct - a.info.strengthPct)
+        .slice(0, 5);
+
+      top5Box.innerHTML = top5List.map((item, idx) => `
+        <div class="pred-item ${idx === 0 ? "rank-1" : ""}" style="margin-bottom:7px;">
+          <div class="pred-left">
+            <div class="pred-rank">${idx + 1}</div>
+            <div>
+              <div>
+                <span class="pred-num">${item.num}</span>
+                <span class="pred-name">${item.emoji} ${item.name}</span>
+              </div>
+              <div class="pred-meta">
+                Hora pico: ${item.info.bestH.label} (${item.info.bestH.pct}%) • Salidas: ${item.info.totalHits}x • Atr: ${item.info.delay}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="pred-score">${item.info.strengthPct}%</div>
+            <button type="button" class="btn btn-dark" style="padding:4px 8px;font-size:0.68rem;"
+              onclick="assignAnimalToBuilderSlot('${item.name}')">+ Tripleta</button>
+          </div>
+        </div>
+      `).join("");
+    }
+  }
 
   const scoredValues = Object.values(dayScores).filter(v => v > 0).sort((a, b) => b - a);
   const topScore = scoredValues[0] || 0;
@@ -2939,21 +3015,15 @@ function renderManualBuilderTab() {
   let scoreSum = 0;
   const rowsHtml = chosen.map(name => {
     const a = findAnimalByName(name) || { num: "?", name, emoji: "" };
-    const totalHits = stats.freq[name] || 0;
-    const obsPct = list.length > 0 ? ((totalHits / list.length) * 100) : 0;
-    const bestH = getBestHourForAnimal(list, name);
-    const delay = stats.delays[name] || 0;
-    const dayBoost = Math.min(25, Math.round((dayScores[name] || 0) * 0.25));
-
-    const relStrength = Math.min(95, Math.max(10, Math.round(obsPct * 12 + Number(bestH.pct) * 1.4 + Math.min(delay, 25) * 0.8 + dayBoost)));
-    scoreSum += relStrength;
+    const info = strengthByAnimal[name] || { strengthPct: 15, obsPct: 0, bestH: { label: "--", hits: 0, pct: "0.0" }, totalHits: 0 };
+    scoreSum += info.strengthPct;
 
     return `
       <tr>
         <td><b>${a.num}</b> ${a.emoji} ${a.name}</td>
-        <td><b>${bestH.label}</b> <span style="color:var(--muted);font-size:0.68rem;">(${bestH.hits}x • ${bestH.pct}%)</span></td>
-        <td>${totalHits}x <span style="color:var(--muted);font-size:0.68rem;">(${obsPct.toFixed(1)}%)</span></td>
-        <td style="color:var(--accent);font-weight:800;">${relStrength}%</td>
+        <td><b>${info.bestH.label}</b> <span style="color:var(--muted);font-size:0.68rem;">(${info.bestH.hits}x • ${info.bestH.pct}%)</span></td>
+        <td>${info.totalHits}x <span style="color:var(--muted);font-size:0.68rem;">(${info.obsPct.toFixed(1)}%)</span></td>
+        <td style="color:var(--accent);font-weight:800;">${info.strengthPct}%</td>
       </tr>
     `;
   }).join("");
