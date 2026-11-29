@@ -676,7 +676,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.1</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.2</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -2775,7 +2775,7 @@ function copiarTexto(txt) {
 }
 
 // ============================================================
-// PESTAÑA MANUAL & TRIPLETA (HORA PICO + MAPA 11 SORTEOS + ROJO POR DÍA)
+// PESTAÑA MANUAL & TRIPLETA (HORA PICO + MAPA 11 SORTEOS + ROJO SELECTIVO)
 // ============================================================
 function getBestHourForAnimal(list, animalName) {
   const hourCounts = {};
@@ -2915,16 +2915,21 @@ function renderManualBuilderTab() {
   const dayScores = computeDayAffinityScores(list, todayDraws, outTodaySet, stats);
 
   const scoredValues = Object.values(dayScores).filter(v => v > 0).sort((a, b) => b - a);
-  const redThreshold = scoredValues.length > 0
-    ? Math.max(12, scoredValues[Math.min(7, scoredValues.length - 1)] * 0.72)
+  const topScore = scoredValues[0] || 0;
+  // Solo marca en rojo (máximo 1 a 3) a los que superen un umbral estricto y estén cerca del #1 del día
+  const redThreshold = topScore > 45
+    ? Math.max(topScore * 0.84, scoredValues[2] || topScore * 0.84)
     : Infinity;
+
+  let redMarkedCount = 0;
+  const maxRedAllowed = 3;
 
   if (ctxNote) {
     if (todayDraws.length > 0) {
       const todayNames = todayDraws.map(r => r.animal).join(", ");
       ctxNote.innerHTML =
         `Resultados del día (${todayDraws.length}): <b>${todayNames}</b>. ` +
-        `En <b style="color:var(--red);">rojo</b> se resaltan los animales con mayor afinidad pendiente según lo salido hoy.`;
+        `En <b style="color:var(--red);">rojo</b> se resaltan solo los animales con mayor afinidad pendiente según lo salido hoy.`;
     } else {
       ctxNote.innerHTML =
         `Sin sorteos cargados hoy (${formatDateDisplay(activeISO)}). Carga resultados del día para resaltar en <b style="color:var(--red);">rojo</b> los de mayor posibilidad.`;
@@ -2978,11 +2983,23 @@ function renderManualBuilderTab() {
   mapBox.innerHTML = ANIMALITOS.map(a => {
     const info11 = getNext11TopForAnimal(list, a.name, 11);
     const bestH = getBestHourForAnimal(list, a.name);
+    let cardRedUsed = 0;
 
     const chipsHtml = info11.items.length > 0
       ? info11.items.map(item => {
           const subA = findAnimalByName(item.name);
-          const isHotRed = !outTodaySet.has(item.name) && (dayScores[item.name] || 0) >= redThreshold;
+          const scoreVal = dayScores[item.name] || 0;
+          const isHotRed =
+            !outTodaySet.has(item.name) &&
+            scoreVal >= redThreshold &&
+            redMarkedCount < maxRedAllowed &&
+            cardRedUsed < 2;
+
+          if (isHotRed) {
+            redMarkedCount++;
+            cardRedUsed++;
+          }
+
           const btnClass = isHotRed ? "btn btn-hot-red" : "btn btn-dark";
           const tagHtml = isHotRed ? ` <span style="color:#ff6b6b;font-weight:900;">🔥</span>` : "";
 
