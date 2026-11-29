@@ -676,7 +676,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.4</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.5</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -749,10 +749,10 @@
       <div id="savedTripletaContainer"></div>
     </div>
 
-    <!-- TRIPLETA ARMADA POR CORTES FIJOS (VENTANA 11 SORTEOS) -->
+    <!-- TRIPLETA ARMADA POR CORTES FIJOS (VENTANA 10 SORTEOS) -->
     <div class="card">
       <div class="card-title">
-        <span>🧩 Tripleta por Cortes Fijos (11 Sorteos)</span>
+        <span>🧩 Tripleta por Cortes Fijos (10 Sorteos)</span>
         <span class="sub">Cortes 10:00 AM y 3:00 PM</span>
       </div>
       <div id="dayTripletaContainer"></div>
@@ -761,14 +761,14 @@
     <!-- TRIPLETAS GENERALES -->
     <div class="card">
       <div class="card-title">
-        <span>🎰 Tripletas Sugeridas (Ciclo 11 Sorteos)</span>
+        <span>🎰 Tripletas Sugeridas (Ciclo 10 Sorteos)</span>
         <span class="sub">Alta probabilidad conjunta</span>
       </div>
       <div id="tripletasContainer"></div>
     </div>
   </div>
 
-  <!-- SECCIÓN 2: MANUAL & TRIPLETA (ARMADOR + BONO COMBO + TOP 5 FUERZA + MAPA 11 SORTEOS) -->
+  <!-- SECCIÓN 2: MANUAL & TRIPLETA (ARMADOR + SINERGIA TOP 10 + TOP 5 FUERZA + MAPA 10 SORTEOS) -->
   <div id="sec-manual_builder" class="section">
     <div class="card">
       <div class="card-title">
@@ -804,18 +804,18 @@
     <div class="card">
       <div class="card-title">
         <span>🏆 Top 5 de Mayor Fuerza</span>
-        <span class="sub" id="top5StrengthBadge">Fuerza individual escalonada</span>
+        <span class="sub" id="top5StrengthBadge">Top 10 (10 sorteos) + sinergia</span>
       </div>
       <div id="top5StrengthContainer"></div>
     </div>
 
     <div class="card">
       <div class="card-title">
-        <span>📋 Todos los Animales → Más Repetidos en Próx. 11 Sorteos</span>
-        <span class="sub" id="allMapCountBadge">38 animales</span>
+        <span>📋 Top 10 por Animal → Próx. 10 Sorteos</span>
+        <span class="sub" id="allMapCountBadge">38 animales • Top 10</span>
       </div>
       <div class="league-note" id="builderDayContextNote" style="margin-bottom:8px;">
-        Analizando resultados del día para marcar en <b style="color:var(--red);">rojo</b> los de mayor afinidad en los 11 sorteos...
+        Analizando resultados del día para marcar en <b style="color:var(--red);">rojo</b> los de mayor afinidad en los 10 sorteos...
       </div>
       <div id="allAnimals11Map"></div>
     </div>
@@ -930,7 +930,7 @@
             <option value="3">Próximos 3 sorteos</option>
             <option value="5">Próximos 5 sorteos</option>
             <option value="8">Próximos 8 sorteos</option>
-            <option value="11" selected>Ciclo 11 sorteos</option>
+            <option value="10" selected>Ciclo 10 sorteos</option>
             <option value="same_hour">Misma hora del día</option>
           </select>
         </div>
@@ -1154,6 +1154,7 @@ const ANIMALITOS = [
   { num: "36", name: "Culebra",  emoji: "🐍" }
 ];
 
+const WINDOW_SPAN = 10;
 const STORAGE_KEY = "animalitos_pro_v2_db";
 const SAVED_TRIPLETA_KEY = "animalitos_pro_saved_tripleta_v1";
 const DAY_CUT_TRIPLETA_KEY = "animalitos_pro_day_cut_tripleta_v1";
@@ -1937,7 +1938,7 @@ function borrarTodo() {
 }
 
 // ============================================================
-// MOTOR ESTADÍSTICO: PRONÓSTICOS (+1, +2, +3), VENTANA 11 SORTEOS Y TRIPLETAS
+// MOTOR ESTADÍSTICO: PRONÓSTICOS (+1, +2, +3), VENTANA 10 SORTEOS Y TRIPLETAS
 // ============================================================
 function computeStats(list) {
   const total = list.length;
@@ -2279,7 +2280,7 @@ function renderDeepPatterns() {
   `).join("");
 }
 
-function computeSameDayWindowCalls(list, triggerAnimal, windowSpan = 11) {
+function computeSameDayWindowCalls(list, triggerAnimal, windowSpan = WINDOW_SPAN) {
   const hitCount = {};
   const windowHits = {};
   ANIMALITOS.forEach(a => {
@@ -2319,8 +2320,9 @@ function computeSameDayWindowCalls(list, triggerAnimal, windowSpan = 11) {
       if (b[1] !== a[1]) return b[1] - a[1];
       return (hitCount[b[0]] || 0) - (hitCount[a[0]] || 0);
     })
-    .map(([name, wCount]) => ({
+    .map(([name, wCount], idx) => ({
       name,
+      rankPos: idx + 1,
       wCount,
       hits: hitCount[name] || 0,
       pct: triggers > 0 ? ((wCount / triggers) * 100).toFixed(1) : "0.0"
@@ -2333,7 +2335,7 @@ function getCrossCandidatesForCurrentLotto(outTodaySet) {
   const originKey = document.getElementById("seqOriginLotto")?.value || (currentLotto === "ruleta" ? "ruleta" : "granjita");
   const targetKey = currentLotto;
   const selAnimal = document.getElementById("seqAnimalSelect")?.value;
-  const windowMode = document.getElementById("seqWindowSelect")?.value || "11";
+  const windowMode = document.getElementById("seqWindowSelect")?.value || String(WINDOW_SPAN);
   const hourFilter = document.getElementById("seqHourFilter")?.value || "all";
 
   const effectiveOrigin = originKey === targetKey
@@ -2413,7 +2415,7 @@ function renderSavedTripleta(list, outTodaySet, stats, targetHour) {
     const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.0);
     const estProb = salioHoy
       ? 100
-      : Math.min(78, Math.max(8, Math.round(12 + cycleRatio * 18 + hHits * 4)));
+      : Math.min(82, Math.max(10, Math.round(14 + cycleRatio * 18 + hHits * 4)));
 
     return `
       <div class="trip-box ${salioHoy ? "hit-ok" : ""}">
@@ -2462,7 +2464,7 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
   const targetHour = Number(document.getElementById("targetHourSelect")?.value || 10);
 
   if (list.length === 0) {
-    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para armar la tripleta de 11 sorteos.</div>`;
+    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para armar la tripleta de 10 sorteos.</div>`;
     return;
   }
 
@@ -2476,7 +2478,7 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
 
   const slotKey = getFixedCutSlot(targetHour);
   const corteLabel = getFixedCutLabel(slotKey);
-  const cacheKey = `${currentLotto}|${activeISO}|${slotKey}`;
+  const cacheKey = `${currentLotto}|${activeISO}|${slotKey}|w10`;
 
   if (!forceRecalc && dayCutCache && dayCutCache.key === cacheKey && Array.isArray(dayCutCache.picked) && dayCutCache.picked.length === 3) {
     lastGeneratedTripletaNames = dayCutCache.picked.map(x => x.name);
@@ -2484,7 +2486,7 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
     container.innerHTML = `
       <div class="tripleta-card day-builder">
         <div class="tripleta-header">
-          <b>${corteLabel} • Fija 11 sorteos (${activeISO})</b>
+          <b>${corteLabel} • Fija 10 sorteos (${activeISO})</b>
           <div style="display:flex;gap:6px;">
             <button class="btn btn-green-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="saveTripletaToStorage(lastGeneratedTripletaNames, '${corteLabel}')">💾 Guardar</button>
             <button class="btn btn-dark" style="padding:4px 8px;font-size:0.7rem;" onclick="copiarTexto('${copyStr}')">Copiar</button>
@@ -2495,7 +2497,7 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
             <div class="trip-box">
               <div class="num">${x.num}</div>
               <div class="ani">${x.emoji} ${x.name}</div>
-              <div class="delay">Fuerza 11 sor.: ${x.relPct}%</div>
+              <div class="delay">Fuerza 10 sor.: ${x.relPct}%</div>
             </div>
           `).join("")}
         </div>
@@ -2510,15 +2512,16 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
   ANIMALITOS.forEach(a => { candidateScores[a.name] = 0; });
 
   todayDraws.forEach(draw => {
-    const winCalc = computeSameDayWindowCalls(list, draw.animal, 11);
+    const winCalc = computeSameDayWindowCalls(list, draw.animal, WINDOW_SPAN);
     const topCalls = winCalc.ranked.slice(0, 3);
     if (topCalls.length > 0) {
-      const summaryLine = topCalls.map(c => `${c.name} (${c.pct}%)`).join(", ");
-      chainNotes.push(`• <b>${formatHour(draw.hora)}</b> salió <b>${draw.animal}</b> → en 11 sorteos llama: ${summaryLine}`);
+      const summaryLine = topCalls.map(c => `#${c.rankPos} ${c.name} (${c.pct}%)`).join(", ");
+      chainNotes.push(`• <b>${formatHour(draw.hora)}</b> salió <b>${draw.animal}</b> → Top 10 (10 sor.): ${summaryLine}`);
     }
-    winCalc.ranked.slice(0, 5).forEach((cand, idx) => {
+    winCalc.ranked.slice(0, WINDOW_SPAN).forEach((cand, idx) => {
       if (outTodaySet.has(cand.name)) return;
-      const weight = Number(cand.pct) * 1.5 + (5 - idx) * 7;
+      const posBonus = (WINDOW_SPAN - idx) * 4.5;
+      const weight = Number(cand.pct) * 1.4 + posBonus;
       candidateScores[cand.name] += weight;
     });
   });
@@ -2531,7 +2534,7 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
 
   if (rankedCandidates.length < 3) {
     lastGeneratedTripletaNames = [];
-    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">No hay suficientes animales con señal en la ventana de 11 sorteos para armar la tripleta.</div>`;
+    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">No hay suficientes animales con señal en la ventana de 10 sorteos para armar la tripleta.</div>`;
     return;
   }
 
@@ -2542,10 +2545,10 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
     num: x.num,
     name: x.name,
     emoji: x.emoji,
-    relPct: Math.min(88, Math.max(25, Math.round((x.dayScore / maxDayScore) * 82)))
+    relPct: Math.min(95, Math.max(30, Math.round((x.dayScore / maxDayScore) * 95)))
   }));
 
-  const notesHtml = chainNotes.slice(-3).join("") || `• Basada en ${todayDraws.length} sorteo(s) de la jornada en ventana de 11 sorteos.`;
+  const notesHtml = chainNotes.slice(-3).join("") || `• Basada en ${todayDraws.length} sorteo(s) de la jornada en ventana de 10 sorteos.`;
 
   dayCutCache = {
     key: cacheKey,
@@ -2562,7 +2565,7 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
   container.innerHTML = `
     <div class="tripleta-card day-builder">
       <div class="tripleta-header">
-        <b>${corteLabel} • Fija 11 sorteos (${activeISO})</b>
+        <b>${corteLabel} • Fija 10 sorteos (${activeISO})</b>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-green-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="saveTripletaToStorage(lastGeneratedTripletaNames, '${corteLabel}')">💾 Guardar</button>
           <button class="btn btn-dark" style="padding:4px 8px;font-size:0.7rem;" onclick="copiarTexto('${copyStr}')">Copiar</button>
@@ -2573,7 +2576,7 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
           <div class="trip-box">
             <div class="num">${x.num}</div>
             <div class="ani">${x.emoji} ${x.name}</div>
-            <div class="delay">Fuerza 11 sor.: ${x.relPct}%</div>
+            <div class="delay">Fuerza 10 sor.: ${x.relPct}%</div>
           </div>
         `).join("")}
       </div>
@@ -2784,7 +2787,7 @@ function copiarTexto(txt) {
 }
 
 // ============================================================
-// PESTAÑA MANUAL & TRIPLETA (FUERZA ESCALONADA + BONO DE COMBO)
+// PESTAÑA MANUAL & TRIPLETA (TOP 10 DE 10 SORTEOS + SINERGIA POR PUESTO)
 // ============================================================
 function getBestHourForAnimal(list, animalName) {
   const hourCounts = {};
@@ -2805,27 +2808,86 @@ function getBestHourForAnimal(list, animalName) {
   return { hour: bestH, label: formatHour(bestH), hits, pct };
 }
 
-function computeAnimalStrengthScore(name, list, stats, dayScores) {
+function getNext10TopForAnimal(list, triggerName, limit = WINDOW_SPAN) {
+  const res = computeSameDayWindowCalls(list, triggerName, WINDOW_SPAN);
+  return {
+    triggers: res.triggers,
+    items: res.ranked.slice(0, limit)
+  };
+}
+
+// Calcula la coincidencia y el puesto (1..10) de cada animal dentro del Top 10 de 10 sorteos
+// de los animales que ya salieron en la jornada (ej.: Delfin, Vaca, Pavo).
+function computeDayTop10Synergy(list, todayDraws, outTodaySet) {
+  const synergyMap = {};
+  ANIMALITOS.forEach(a => {
+    synergyMap[a.name] = {
+      points: 0,
+      matches: [], // { baseName, rankPos, pct }
+      bestRank: 99
+    };
+  });
+
+  if (!Array.isArray(todayDraws) || todayDraws.length === 0) {
+    return synergyMap;
+  }
+
+  const uniqueBases = Array.from(new Set(todayDraws.map(d => d.animal)));
+
+  uniqueBases.forEach(baseName => {
+    const top10Obj = getNext10TopForAnimal(list, baseName, WINDOW_SPAN);
+    top10Obj.items.forEach(entry => {
+      if (outTodaySet.has(entry.name)) return;
+      const pos = entry.rankPos; // 1 a 10
+      // Puesto #1 suma 14 pts, #2 suma 12.5, ..., #10 suma 0.5
+      const posPoints = Math.max(0.5, (WINDOW_SPAN + 1 - pos) * 1.5) + (Number(entry.pct) * 0.14);
+
+      const s = synergyMap[entry.name];
+      s.points += posPoints;
+      s.matches.push({ baseName, rankPos: pos, pct: entry.pct });
+      if (pos < s.bestRank) s.bestRank = pos;
+    });
+  });
+
+  // Bono extra cuando coincide en 2 o más bases del día (ej. Gato en Delfin, Vaca y Pavo)
+  Object.values(synergyMap).forEach(s => {
+    if (s.matches.length >= 2) {
+      s.points += (s.matches.length - 1) * 7.5;
+    }
+    if (s.matches.length >= 3) {
+      s.points += 8;
+    }
+  });
+
+  return synergyMap;
+}
+
+function computeAnimalStrengthScore(name, list, stats, synergyMap) {
   const totalHits = stats.freq[name] || 0;
   const obsPct = list.length > 0 ? ((totalHits / list.length) * 100) : 0;
   const bestH = getBestHourForAnimal(list, name);
   const delay = stats.delays[name] || 0;
   const cycle = stats.avgIntervals[name] || 38;
   const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.0);
-  const dayBoost = Math.min(14, Math.round((dayScores[name] || 0) * 0.12));
+  const syn = synergyMap[name] || { points: 0, matches: [], bestRank: 99 };
 
-  // Escala calibrada: evita saturar en 96% y reparte bien el ranking individual
-  const rawPoints =
-    18 +
-    obsPct * 11.2 +
-    Number(bestH.pct) * 3.8 +
-    cycleRatio * 9.5 +
-    dayBoost;
+  // Base individual clara y escalonada (para que no todos lleguen a 95)
+  const individualBase =
+    24 +
+    obsPct * 9.5 +
+    Number(bestH.pct) * 3.2 +
+    cycleRatio * 7.5;
 
-  const strengthPct = Math.min(86, Math.max(22, Math.round(rawPoints)));
+  // Sinergia según puestos en Top 10 de los animales salidos hoy (ej.: Gato llega a ~95%)
+  const synBoost = Math.min(34, Math.round(syn.points * 0.85));
+
+  const strengthPct = Math.min(95, Math.max(25, Math.round(individualBase + synBoost)));
 
   return {
     strengthPct,
+    individualPct: Math.min(82, Math.max(25, Math.round(individualBase))),
+    synBoost,
+    synMatches: syn.matches,
     obsPct,
     bestH,
     delay,
@@ -2833,7 +2895,7 @@ function computeAnimalStrengthScore(name, list, stats, dayScores) {
   };
 }
 
-function computeComboBonusForTripleta(chosenNames, list, dayScores) {
+function computeComboBonusForTripleta(chosenNames, list, synergyMap) {
   const uniqueNames = Array.from(new Set(chosenNames));
   if (uniqueNames.length < 2 || list.length === 0) {
     return { bonusPct: 0, reasons: [] };
@@ -2844,76 +2906,44 @@ function computeComboBonusForTripleta(chosenNames, list, dayScores) {
 
   for (let i = 0; i < uniqueNames.length; i++) {
     const aName = uniqueNames[i];
-    const win11A = computeSameDayWindowCalls(list, aName, 11);
+    const top10A = getNext10TopForAnimal(list, aName, WINDOW_SPAN);
     const bestH_A = getBestHourForAnimal(list, aName);
+    const synA = synergyMap[aName];
+
+    if (synA && synA.matches.length >= 2) {
+      const extra = Math.min(5, synA.matches.length * 1.5);
+      comboPoints += extra;
+      const detailPos = synA.matches.map(m => `#${m.rankPos} en ${m.baseName}`).join(", ");
+      reasons.push(`${aName} coincide en Top 10 (${detailPos})`);
+    }
 
     for (let j = i + 1; j < uniqueNames.length; j++) {
       const bName = uniqueNames[j];
-      const win11B = computeSameDayWindowCalls(list, bName, 11);
+      const top10B = getNext10TopForAnimal(list, bName, WINDOW_SPAN);
       const bestH_B = getBestHourForAnimal(list, bName);
 
-      const bInA = win11A.ranked.find(x => x.name === bName);
-      const aInB = win11B.ranked.find(x => x.name === aName);
+      const bInA = top10A.items.find(x => x.name === bName);
+      const aInB = top10B.items.find(x => x.name === aName);
 
       if (bInA || aInB) {
-        const bestPct = Math.max(Number(bInA?.pct || 0), Number(aInB?.pct || 0));
-        const pts = Math.min(6, Math.max(2, Math.round(bestPct * 0.25)));
-        comboPoints += pts;
-        reasons.push(`Ciclo 11 sor.: ${aName} ↔ ${bName} (${bestPct}%)`);
+        const bestRank = Math.min(bInA?.rankPos || 99, aInB?.rankPos || 99);
+        const rankWeight = Math.max(1.5, (WINDOW_SPAN + 1 - bestRank) * 0.55);
+        comboPoints += rankWeight;
+        reasons.push(`Enlace en 10 sor.: ${aName} ↔ ${bName} (puesto #${bestRank})`);
       }
 
       if (bestH_A.hour !== null && bestH_B.hour !== null) {
         const diffHours = Math.abs(bestH_A.hour - bestH_B.hour);
         if (diffHours <= 2) {
-          comboPoints += 2;
+          comboPoints += 1.5;
           reasons.push(`Horas cercanas: ${aName} (${bestH_A.label}) y ${bName} (${bestH_B.label})`);
         }
       }
     }
-
-    if ((dayScores[aName] || 0) >= 55) {
-      comboPoints += 1.5;
-    }
   }
 
-  const bonusPct = Math.min(14, Math.max(0, Math.round(comboPoints)));
-  return { bonusPct, reasons: Array.from(new Set(reasons)).slice(0, 3) };
-}
-
-function getNext11TopForAnimal(list, triggerName, limit = 11) {
-  const res = computeSameDayWindowCalls(list, triggerName, 11);
-  return {
-    triggers: res.triggers,
-    items: res.ranked.slice(0, limit)
-  };
-}
-
-function computeDayAffinityScores(list, todayDraws, outTodaySet, stats) {
-  const dayScores = {};
-  ANIMALITOS.forEach(a => { dayScores[a.name] = 0; });
-
-  if (!Array.isArray(todayDraws) || todayDraws.length === 0) {
-    return dayScores;
-  }
-
-  todayDraws.forEach(draw => {
-    const winCalc = computeSameDayWindowCalls(list, draw.animal, 11);
-    winCalc.ranked.forEach((cand, idx) => {
-      if (outTodaySet.has(cand.name)) return;
-      const pctNum = Number(cand.pct) || 0;
-      const rankBoost = Math.max(0, 11 - idx) * 2.5;
-      dayScores[cand.name] += pctNum * 1.4 + cand.hits * 4 + rankBoost;
-    });
-
-    const next1 = stats.next1Transitions[draw.animal] || {};
-    Object.entries(next1).forEach(([nxtName, cnt]) => {
-      if (!outTodaySet.has(nxtName)) {
-        dayScores[nxtName] += cnt * 6;
-      }
-    });
-  });
-
-  return dayScores;
+  const bonusPct = Math.min(15, Math.max(0, Math.round(comboPoints)));
+  return { bonusPct, reasons: Array.from(new Set(reasons)).slice(0, 4) };
 }
 
 function populateBuilderSelects() {
@@ -2997,14 +3027,14 @@ function renderManualBuilderTab() {
   populateBuilderSelects();
   const chosen = getSelectedBuilderTripleta();
   const stats = computeStats(list);
-  const dayScores = computeDayAffinityScores(list, todayDraws, outTodaySet, stats);
+  const synergyMap = computeDayTop10Synergy(list, todayDraws, outTodaySet);
 
   const strengthByAnimal = {};
   ANIMALITOS.forEach(a => {
-    strengthByAnimal[a.name] = computeAnimalStrengthScore(a.name, list, stats, dayScores);
+    strengthByAnimal[a.name] = computeAnimalStrengthScore(a.name, list, stats, synergyMap);
   });
 
-  // Top 5 de Mayor Fuerza (escalonada y sin saturación)
+  // Top 5 de Mayor Fuerza
   if (top5Box) {
     if (list.length === 0) {
       top5Box.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para calcular el Top 5 de fuerza.</div>`;
@@ -3015,34 +3045,39 @@ function renderManualBuilderTab() {
         .sort((a, b) => b.info.strengthPct - a.info.strengthPct)
         .slice(0, 5);
 
-      top5Box.innerHTML = top5List.map((item, idx) => `
-        <div class="pred-item ${idx === 0 ? "rank-1" : ""}" style="margin-bottom:7px;">
-          <div class="pred-left">
-            <div class="pred-rank">${idx + 1}</div>
-            <div>
+      top5Box.innerHTML = top5List.map((item, idx) => {
+        const synTxt = item.info.synMatches.length > 0
+          ? ` • Top10: ${item.info.synMatches.map(m => `#${m.rankPos} ${m.baseName}`).join(", ")}`
+          : "";
+        return `
+          <div class="pred-item ${idx === 0 ? "rank-1" : ""}" style="margin-bottom:7px;">
+            <div class="pred-left">
+              <div class="pred-rank">${idx + 1}</div>
               <div>
-                <span class="pred-num">${item.num}</span>
-                <span class="pred-name">${item.emoji} ${item.name}</span>
-              </div>
-              <div class="pred-meta">
-                Hora pico: ${item.info.bestH.label} (${item.info.bestH.pct}%) • Salidas: ${item.info.totalHits}x • Atr: ${item.info.delay}
+                <div>
+                  <span class="pred-num">${item.num}</span>
+                  <span class="pred-name">${item.emoji} ${item.name}</span>
+                </div>
+                <div class="pred-meta">
+                  Hora pico: ${item.info.bestH.label} (${item.info.bestH.pct}%) • Sal: ${item.info.totalHits}x${synTxt}
+                </div>
               </div>
             </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="pred-score">${item.info.strengthPct}%</div>
+              <button type="button" class="btn btn-dark" style="padding:4px 8px;font-size:0.68rem;"
+                onclick="assignAnimalToBuilderSlot('${item.name}')">+ Tripleta</button>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <div class="pred-score">${item.info.strengthPct}%</div>
-            <button type="button" class="btn btn-dark" style="padding:4px 8px;font-size:0.68rem;"
-              onclick="assignAnimalToBuilderSlot('${item.name}')">+ Tripleta</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
   }
 
-  const scoredValues = Object.values(dayScores).filter(v => v > 0).sort((a, b) => b - a);
-  const topScore = scoredValues[0] || 0;
-  const redThreshold = topScore > 45
-    ? Math.max(topScore * 0.84, scoredValues[2] || topScore * 0.84)
+  const scoredValues = Object.values(synergyMap).map(s => s.points).filter(v => v > 0).sort((a, b) => b - a);
+  const topSynScore = scoredValues[0] || 0;
+  const redThreshold = topSynScore >= 12
+    ? Math.max(topSynScore * 0.78, scoredValues[2] || topSynScore * 0.78)
     : Infinity;
 
   let redMarkedCount = 0;
@@ -3050,21 +3085,21 @@ function renderManualBuilderTab() {
 
   if (ctxNote) {
     if (todayDraws.length > 0) {
-      const todayNames = todayDraws.map(r => r.animal).join(", ");
+      const todayNames = Array.from(new Set(todayDraws.map(r => r.animal))).join(", ");
       ctxNote.innerHTML =
-        `Resultados del día (${todayDraws.length}): <b>${todayNames}</b>. ` +
-        `En <b style="color:var(--red);">rojo</b> se resaltan solo los animales con mayor afinidad pendiente según lo salido hoy.`;
+        `Salidos hoy (${todayDraws.length}): <b>${todayNames}</b>. ` +
+        `En <b style="color:var(--red);">rojo</b> los de mayor coincidencia en el Top 10 (10 sorteos) de lo salido hoy.`;
     } else {
       ctxNote.innerHTML =
-        `Sin sorteos cargados hoy (${formatDateDisplay(activeISO)}). Carga resultados del día para resaltar en <b style="color:var(--red);">rojo</b> los de mayor posibilidad.`;
+        `Sin sorteos cargados hoy (${formatDateDisplay(activeISO)}). Carga resultados del día para resaltar en <b style="color:var(--red);">rojo</b> los de mayor afinidad en 10 sorteos.`;
     }
   }
 
-  let scoreSum = 0;
+  let baseSum = 0;
   const rowsHtml = chosen.map(name => {
     const a = findAnimalByName(name) || { num: "?", name, emoji: "" };
-    const info = strengthByAnimal[name] || { strengthPct: 22, obsPct: 0, bestH: { label: "--", hits: 0, pct: "0.0" }, totalHits: 0 };
-    scoreSum += info.strengthPct;
+    const info = strengthByAnimal[name] || { strengthPct: 25, obsPct: 0, bestH: { label: "--", hits: 0, pct: "0.0" }, totalHits: 0 };
+    baseSum += info.strengthPct;
 
     return `
       <tr>
@@ -3076,8 +3111,8 @@ function renderManualBuilderTab() {
     `;
   }).join("");
 
-  const baseAvg = chosen.length > 0 ? Math.round(scoreSum / chosen.length) : 0;
-  const combo = computeComboBonusForTripleta(chosen, list, dayScores);
+  const baseAvg = chosen.length > 0 ? Math.round(baseSum / chosen.length) : 0;
+  const combo = computeComboBonusForTripleta(chosen, list, synergyMap);
   const finalTripletaStrength = Math.min(98, baseAvg + combo.bonusPct);
 
   tableBox.innerHTML = `
@@ -3096,23 +3131,23 @@ function renderManualBuilderTab() {
     </div>
     <div class="league-note" style="margin-top:8px;margin-bottom:0;">
       <b>Fuerza de la tripleta:</b> <span style="color:var(--accent);font-weight:800;">${finalTripletaStrength}%</span>
-      <span style="color:var(--muted);"> (Base ${baseAvg}%${combo.bonusPct > 0 ? ` + <b style="color:var(--blue);">+${combo.bonusPct}% combo</b>` : " • sin bono extra de cruce"})</span>
-      ${combo.reasons.length > 0 ? `<div style="margin-top:4px;font-size:0.68rem;color:var(--blue);">⚡ Afinidad del combo: ${combo.reasons.join(" • ")}</div>` : ""}
+      <span style="color:var(--muted);"> (Base ${baseAvg}%${combo.bonusPct > 0 ? ` + <b style="color:var(--blue);">+${combo.bonusPct}% unión/combo</b>` : " • sin bono extra de cruce"})</span>
+      ${combo.reasons.length > 0 ? `<div style="margin-top:4px;font-size:0.68rem;color:var(--blue);">⚡ Unión detectada: ${combo.reasons.join(" • ")}</div>` : ""}
     </div>
   `;
 
   mapBox.innerHTML = ANIMALITOS.map(a => {
-    const info11 = getNext11TopForAnimal(list, a.name, 11);
+    const info10 = getNext10TopForAnimal(list, a.name, WINDOW_SPAN);
     const bestH = getBestHourForAnimal(list, a.name);
     let cardRedUsed = 0;
 
-    const chipsHtml = info11.items.length > 0
-      ? info11.items.map(item => {
+    const chipsHtml = info10.items.length > 0
+      ? info10.items.map(item => {
           const subA = findAnimalByName(item.name);
-          const scoreVal = dayScores[item.name] || 0;
+          const synVal = synergyMap[item.name]?.points || 0;
           const isHotRed =
             !outTodaySet.has(item.name) &&
-            scoreVal >= redThreshold &&
+            synVal >= redThreshold &&
             redMarkedCount < maxRedAllowed &&
             cardRedUsed < 2;
 
@@ -3126,12 +3161,12 @@ function renderManualBuilderTab() {
 
           return `
             <button type="button" class="${btnClass}" style="padding:3px 7px;font-size:0.68rem;font-weight:700;"
-              onclick="assignAnimalToBuilderSlot('${item.name}')" title="${isHotRed ? 'Alta posibilidad según lo salido hoy • ' : ''}Toca para enviar ${item.name} a la tripleta">
-              ${subA ? subA.num : ""} ${item.name}${tagHtml} <span style="color:${isHotRed ? '#fecaca' : 'var(--accent)'};">(${item.wCount}/${info11.triggers} • ${item.pct}%)</span>
+              onclick="assignAnimalToBuilderSlot('${item.name}')" title="Puesto #${item.rankPos} en 10 sorteos • Toca para enviar a la tripleta">
+              <span style="color:var(--amber);">#${item.rankPos}</span> ${subA ? subA.num : ""} ${item.name}${tagHtml} <span style="color:${isHotRed ? '#fecaca' : 'var(--accent)'};">(${item.wCount}/${info10.triggers} • ${item.pct}%)</span>
             </button>
           `;
         }).join(" ")
-      : `<span style="color:var(--muted);font-size:0.7rem;">Sin suficientes repeticiones en 11 sorteos</span>`;
+      : `<span style="color:var(--muted);font-size:0.7rem;">Sin suficientes repeticiones en 10 sorteos</span>`;
 
     return `
       <div class="tripleta-card" style="padding:9px 10px;margin-bottom:7px;">
