@@ -676,7 +676,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.3</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.4</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -768,7 +768,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 2: MANUAL & TRIPLETA (ARMADOR + TOP 5 FUERZA + MAPA 11 SORTEOS POR ANIMAL) -->
+  <!-- SECCIÓN 2: MANUAL & TRIPLETA (ARMADOR + BONO COMBO + TOP 5 FUERZA + MAPA 11 SORTEOS) -->
   <div id="sec-manual_builder" class="section">
     <div class="card">
       <div class="card-title">
@@ -804,7 +804,7 @@
     <div class="card">
       <div class="card-title">
         <span>🏆 Top 5 de Mayor Fuerza</span>
-        <span class="sub" id="top5StrengthBadge">Ranking de fuerza</span>
+        <span class="sub" id="top5StrengthBadge">Fuerza individual escalonada</span>
       </div>
       <div id="top5StrengthContainer"></div>
     </div>
@@ -2784,7 +2784,7 @@ function copiarTexto(txt) {
 }
 
 // ============================================================
-// PESTAÑA MANUAL & TRIPLETA (FUERZA CALIBRADA + TOP 5 + ROJO SELECTIVO)
+// PESTAÑA MANUAL & TRIPLETA (FUERZA ESCALONADA + BONO DE COMBO)
 // ============================================================
 function getBestHourForAnimal(list, animalName) {
   const hourCounts = {};
@@ -2811,16 +2811,18 @@ function computeAnimalStrengthScore(name, list, stats, dayScores) {
   const bestH = getBestHourForAnimal(list, name);
   const delay = stats.delays[name] || 0;
   const cycle = stats.avgIntervals[name] || 38;
-  const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.2);
-  const dayBoost = Math.min(24, Math.round((dayScores[name] || 0) * 0.22));
+  const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.0);
+  const dayBoost = Math.min(14, Math.round((dayScores[name] || 0) * 0.12));
 
+  // Escala calibrada: evita saturar en 96% y reparte bien el ranking individual
   const rawPoints =
-    obsPct * 14.5 +
-    Number(bestH.pct) * 5.2 +
-    cycleRatio * 14.0 +
+    18 +
+    obsPct * 11.2 +
+    Number(bestH.pct) * 3.8 +
+    cycleRatio * 9.5 +
     dayBoost;
 
-  const strengthPct = Math.min(96, Math.max(15, Math.round(rawPoints)));
+  const strengthPct = Math.min(86, Math.max(22, Math.round(rawPoints)));
 
   return {
     strengthPct,
@@ -2829,6 +2831,53 @@ function computeAnimalStrengthScore(name, list, stats, dayScores) {
     delay,
     totalHits
   };
+}
+
+function computeComboBonusForTripleta(chosenNames, list, dayScores) {
+  const uniqueNames = Array.from(new Set(chosenNames));
+  if (uniqueNames.length < 2 || list.length === 0) {
+    return { bonusPct: 0, reasons: [] };
+  }
+
+  let comboPoints = 0;
+  const reasons = [];
+
+  for (let i = 0; i < uniqueNames.length; i++) {
+    const aName = uniqueNames[i];
+    const win11A = computeSameDayWindowCalls(list, aName, 11);
+    const bestH_A = getBestHourForAnimal(list, aName);
+
+    for (let j = i + 1; j < uniqueNames.length; j++) {
+      const bName = uniqueNames[j];
+      const win11B = computeSameDayWindowCalls(list, bName, 11);
+      const bestH_B = getBestHourForAnimal(list, bName);
+
+      const bInA = win11A.ranked.find(x => x.name === bName);
+      const aInB = win11B.ranked.find(x => x.name === aName);
+
+      if (bInA || aInB) {
+        const bestPct = Math.max(Number(bInA?.pct || 0), Number(aInB?.pct || 0));
+        const pts = Math.min(6, Math.max(2, Math.round(bestPct * 0.25)));
+        comboPoints += pts;
+        reasons.push(`Ciclo 11 sor.: ${aName} ↔ ${bName} (${bestPct}%)`);
+      }
+
+      if (bestH_A.hour !== null && bestH_B.hour !== null) {
+        const diffHours = Math.abs(bestH_A.hour - bestH_B.hour);
+        if (diffHours <= 2) {
+          comboPoints += 2;
+          reasons.push(`Horas cercanas: ${aName} (${bestH_A.label}) y ${bName} (${bestH_B.label})`);
+        }
+      }
+    }
+
+    if ((dayScores[aName] || 0) >= 55) {
+      comboPoints += 1.5;
+    }
+  }
+
+  const bonusPct = Math.min(14, Math.max(0, Math.round(comboPoints)));
+  return { bonusPct, reasons: Array.from(new Set(reasons)).slice(0, 3) };
 }
 
 function getNext11TopForAnimal(list, triggerName, limit = 11) {
@@ -2955,7 +3004,7 @@ function renderManualBuilderTab() {
     strengthByAnimal[a.name] = computeAnimalStrengthScore(a.name, list, stats, dayScores);
   });
 
-  // Top 5 de Mayor Fuerza
+  // Top 5 de Mayor Fuerza (escalonada y sin saturación)
   if (top5Box) {
     if (list.length === 0) {
       top5Box.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para calcular el Top 5 de fuerza.</div>`;
@@ -2992,7 +3041,6 @@ function renderManualBuilderTab() {
 
   const scoredValues = Object.values(dayScores).filter(v => v > 0).sort((a, b) => b - a);
   const topScore = scoredValues[0] || 0;
-  // Solo marca en rojo (máximo 1 a 3) a los que superen un umbral estricto y estén cerca del #1 del día
   const redThreshold = topScore > 45
     ? Math.max(topScore * 0.84, scoredValues[2] || topScore * 0.84)
     : Infinity;
@@ -3015,7 +3063,7 @@ function renderManualBuilderTab() {
   let scoreSum = 0;
   const rowsHtml = chosen.map(name => {
     const a = findAnimalByName(name) || { num: "?", name, emoji: "" };
-    const info = strengthByAnimal[name] || { strengthPct: 15, obsPct: 0, bestH: { label: "--", hits: 0, pct: "0.0" }, totalHits: 0 };
+    const info = strengthByAnimal[name] || { strengthPct: 22, obsPct: 0, bestH: { label: "--", hits: 0, pct: "0.0" }, totalHits: 0 };
     scoreSum += info.strengthPct;
 
     return `
@@ -3028,7 +3076,9 @@ function renderManualBuilderTab() {
     `;
   }).join("");
 
-  const avgIndex = chosen.length > 0 ? Math.round(scoreSum / chosen.length) : 0;
+  const baseAvg = chosen.length > 0 ? Math.round(scoreSum / chosen.length) : 0;
+  const combo = computeComboBonusForTripleta(chosen, list, dayScores);
+  const finalTripletaStrength = Math.min(98, baseAvg + combo.bonusPct);
 
   tableBox.innerHTML = `
     <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg);">
@@ -3045,8 +3095,9 @@ function renderManualBuilderTab() {
       </table>
     </div>
     <div class="league-note" style="margin-top:8px;margin-bottom:0;">
-      <b>Índice de afinidad de la tripleta:</b> <span style="color:var(--accent);font-weight:800;">${avgIndex}%</span>
-      <span style="color:var(--muted);"> • Referencia estadística (frecuencia/hora/ciclo/día); en cada sorteo hay 38 opciones y el azar siempre influye.</span>
+      <b>Fuerza de la tripleta:</b> <span style="color:var(--accent);font-weight:800;">${finalTripletaStrength}%</span>
+      <span style="color:var(--muted);"> (Base ${baseAvg}%${combo.bonusPct > 0 ? ` + <b style="color:var(--blue);">+${combo.bonusPct}% combo</b>` : " • sin bono extra de cruce"})</span>
+      ${combo.reasons.length > 0 ? `<div style="margin-top:4px;font-size:0.68rem;color:var(--blue);">⚡ Afinidad del combo: ${combo.reasons.join(" • ")}</div>` : ""}
     </div>
   `;
 
