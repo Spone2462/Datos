@@ -671,7 +671,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.4.7</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.0</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -692,6 +692,7 @@
 
 <div class="nav-tabs">
   <button class="nav-btn active" onclick="showTab('pronostico', this)">🔮 Pronóstico & Tripletas</button>
+  <button class="nav-btn" onclick="showTab('manual_builder', this)">🧩 Manual & Tripleta</button>
   <button class="nav-btn" onclick="showTab('analisis', this)">📊 Análisis & Probabilidad</button>
   <button class="nav-btn" onclick="showTab('secuencias', this)">🔗 Secuencias Cruzadas</button>
   <button class="nav-btn" onclick="showTab('cargar', this)">📥 Cargar / JSON</button>
@@ -762,7 +763,50 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 2: ANÁLISIS POR ANIMAL + PROBABILIDAD -->
+  <!-- SECCIÓN 2: MANUAL & TRIPLETA (ARMADOR + MAPA 11 SORTEOS POR ANIMAL) -->
+  <div id="sec-manual_builder" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>🎯 Armador de Tripleta & Mejor Hora por Animal</span>
+        <span class="sub" id="builderLottoBadge">Lotto Activo</span>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div>
+          <label>Animal #1:</label>
+          <select id="bTrip1" onchange="renderManualBuilderTab()"></select>
+        </div>
+        <div>
+          <label>Animal #2:</label>
+          <select id="bTrip2" onchange="renderManualBuilderTab()"></select>
+        </div>
+        <div>
+          <label>Animal #3:</label>
+          <select id="bTrip3" onchange="renderManualBuilderTab()"></select>
+        </div>
+      </div>
+
+      <div id="builderTripletaTable"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-green-sm" onclick="saveBuilderTripleta()">💾 Guardar en Seguimiento</button>
+        <button class="btn btn-dark" onclick="copyBuilderTripleta()">📋 Copiar Tripleta</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📋 Todos los Animales → Más Repetidos en Próx. 11 Sorteos</span>
+        <span class="sub" id="allMapCountBadge">38 animales</span>
+      </div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-bottom:8px;">
+        Toca cualquier candidato para cargarlo rápido en la tripleta de arriba.
+      </div>
+      <div id="allAnimals11Map"></div>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 3: ANÁLISIS POR ANIMAL + PROBABILIDAD -->
   <div id="sec-analisis" class="section">
     <div class="card">
       <div class="card-title">
@@ -828,7 +872,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 3: SECUENCIAS CRUZADAS + SECUENCIA INTERNA + CAMBIOS/PATRONES -->
+  <!-- SECCIÓN 4: SECUENCIAS CRUZADAS + SECUENCIA INTERNA + CAMBIOS/PATRONES -->
   <div id="sec-secuencias" class="section">
     <div class="card">
       <div class="card-title">
@@ -940,7 +984,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 4: CARGAR / JSON / MANUAL -->
+  <!-- SECCIÓN 5: CARGAR / JSON / MANUAL -->
   <div id="sec-cargar" class="section">
     <!-- Carga masiva JSON -->
     <div class="card">
@@ -1664,6 +1708,7 @@ function populateAnimalSelects() {
       `<option value="${a.name}">${a.num} - ${a.emoji} ${a.name}</option>`
     ).join("");
   });
+  populateBuilderSelects();
   document.getElementById("seqAnimalSelect").addEventListener("change", () => {
     userPickedSeqAnimal = true;
     onSeqConfigChange(false);
@@ -2724,6 +2769,176 @@ function copiarTexto(txt) {
 }
 
 // ============================================================
+// PESTaña MANUAL & TRIPLETA (HORA PICO + MAPA 11 SORTEOS)
+// ============================================================
+function getBestHourForAnimal(list, animalName) {
+  const hourCounts = {};
+  list.forEach(r => {
+    if (r.animal === animalName) {
+      const h = Number(r.hora);
+      hourCounts[h] = (hourCounts[h] || 0) + 1;
+    }
+  });
+  const entries = Object.entries(hourCounts).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) {
+    return { hour: null, label: "Sin datos", hits: 0, pct: "0.0" };
+  }
+  const bestH = Number(entries[0][0]);
+  const hits = entries[0][1];
+  const drawsInBestH = list.filter(r => Number(r.hora) === bestH).length;
+  const pct = drawsInBestH > 0 ? ((hits / drawsInBestH) * 100).toFixed(1) : "0.0";
+  return { hour: bestH, label: formatHour(bestH), hits, pct };
+}
+
+function getNext11TopForAnimal(list, triggerName, limit = 11) {
+  const res = computeSameDayWindowCalls(list, triggerName, 11);
+  return {
+    triggers: res.triggers,
+    items: res.ranked.slice(0, limit)
+  };
+}
+
+function populateBuilderSelects() {
+  const ids = ["bTrip1", "bTrip2", "bTrip3"];
+  ids.forEach((id, idx) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = ANIMALITOS.map((a, i) =>
+      `<option value="${a.name}" ${!prev && i === idx ? "selected" : ""}>${a.num} - ${a.emoji} ${a.name}</option>`
+    ).join("");
+    if (prev && findAnimalByName(prev)) sel.value = prev;
+  });
+}
+
+function assignAnimalToBuilderSlot(animalName) {
+  const a = findAnimalByName(animalName);
+  if (!a) return;
+  const s1 = document.getElementById("bTrip1");
+  const s2 = document.getElementById("bTrip2");
+  const s3 = document.getElementById("bTrip3");
+  if (!s1 || !s2 || !s3) return;
+
+  if (s1.value !== a.name && s2.value !== a.name && s3.value !== a.name) {
+    s3.value = s2.value;
+    s2.value = s1.value;
+    s1.value = a.name;
+  }
+  renderManualBuilderTab();
+  showToast(`Cargado ${a.num} ${a.name} en la tripleta`);
+}
+
+function getSelectedBuilderTripleta() {
+  return [
+    document.getElementById("bTrip1")?.value,
+    document.getElementById("bTrip2")?.value,
+    document.getElementById("bTrip3")?.value
+  ].map(n => findAnimalByName(n)?.name).filter(Boolean);
+}
+
+function saveBuilderTripleta() {
+  const chosen = getSelectedBuilderTripleta();
+  if (chosen.length < 3) return showToast("Elige 3 animales");
+  saveTripletaToStorage(chosen, "Armador Manual");
+}
+
+function copyBuilderTripleta() {
+  const chosen = getSelectedBuilderTripleta().map(name => {
+    const a = findAnimalByName(name);
+    return a ? `${a.num} ${a.name}` : name;
+  });
+  copiarTexto(chosen.join(" - "));
+}
+
+function renderManualBuilderTab() {
+  const list = getLottoData();
+  const badge = document.getElementById("builderLottoBadge");
+  const tableBox = document.getElementById("builderTripletaTable");
+  const mapBox = document.getElementById("allAnimals11Map");
+  if (!tableBox || !mapBox) return;
+
+  if (badge) badge.textContent = `${LOTTO_CONFIG[currentLotto].label} • ${list.length} sor.`;
+
+  populateBuilderSelects();
+  const chosen = getSelectedBuilderTripleta();
+  const stats = computeStats(list);
+
+  let scoreSum = 0;
+  const rowsHtml = chosen.map(name => {
+    const a = findAnimalByName(name) || { num: "?", name, emoji: "" };
+    const totalHits = stats.freq[name] || 0;
+    const obsPct = list.length > 0 ? ((totalHits / list.length) * 100) : 0;
+    const bestH = getBestHourForAnimal(list, name);
+    const delay = stats.delays[name] || 0;
+
+    const relStrength = Math.min(95, Math.max(10, Math.round(obsPct * 12 + Number(bestH.pct) * 1.4 + Math.min(delay, 25) * 0.8)));
+    scoreSum += relStrength;
+
+    return `
+      <tr>
+        <td><b>${a.num}</b> ${a.emoji} ${a.name}</td>
+        <td><b>${bestH.label}</b> <span style="color:var(--muted);font-size:0.68rem;">(${bestH.hits}x • ${bestH.pct}%)</span></td>
+        <td>${totalHits}x <span style="color:var(--muted);font-size:0.68rem;">(${obsPct.toFixed(1)}%)</span></td>
+        <td style="color:var(--accent);font-weight:800;">${relStrength}%</td>
+      </tr>
+    `;
+  }).join("");
+
+  const avgIndex = chosen.length > 0 ? Math.round(scoreSum / chosen.length) : 0;
+
+  tableBox.innerHTML = `
+    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg);">
+      <table class="hist-table">
+        <thead>
+          <tr>
+            <th>Animal</th>
+            <th>Hora más probable</th>
+            <th>Salidas</th>
+            <th>Fuerza</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="league-note" style="margin-top:8px;margin-bottom:0;">
+      <b>Índice de afinidad de la tripleta:</b> <span style="color:var(--accent);font-weight:800;">${avgIndex}%</span>
+      <span style="color:var(--muted);"> • Referencia estadística (frecuencia/hora/ciclo); en cada sorteo hay 38 opciones y el azar siempre influye.</span>
+    </div>
+  `;
+
+  mapBox.innerHTML = ANIMALITOS.map(a => {
+    const info11 = getNext11TopForAnimal(list, a.name, 11);
+    const bestH = getBestHourForAnimal(list, a.name);
+
+    const chipsHtml = info11.items.length > 0
+      ? info11.items.map(item => {
+          const subA = findAnimalByName(item.name);
+          return `
+            <button type="button" class="btn btn-dark" style="padding:3px 7px;font-size:0.68rem;font-weight:700;"
+              onclick="assignAnimalToBuilderSlot('${item.name}')" title="Toca para enviar ${item.name} a la tripleta">
+              ${subA ? subA.num : ""} ${item.name} <span style="color:var(--accent);">(${item.wCount}/${info11.triggers} • ${item.pct}%)</span>
+            </button>
+          `;
+        }).join(" ")
+      : `<span style="color:var(--muted);font-size:0.7rem;">Sin suficientes repeticiones en 11 sorteos</span>`;
+
+    return `
+      <div class="tripleta-card" style="padding:9px 10px;margin-bottom:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <div>
+            <b style="color:var(--amber);">${a.num}</b> <b>${a.emoji} ${a.name}</b>
+            <button type="button" class="btn btn-dark" style="padding:2px 6px;font-size:0.64rem;margin-left:4px;"
+              onclick="assignAnimalToBuilderSlot('${a.name}')">+ Tripleta</button>
+          </div>
+          <span style="font-size:0.68rem;color:var(--blue);">Mejor hora: <b>${bestH.label}</b> (${bestH.hits}x)</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">${chipsHtml}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+// ============================================================
 // ANÁLISIS POR ANIMAL + PROBABILIDAD
 // ============================================================
 function renderAnimalStats() {
@@ -3136,6 +3351,7 @@ function renderHistory() {
 
 function renderAll() {
   renderPronostico();
+  renderManualBuilderTab();
   renderAnimalStats();
   renderSecuencias();
   renderWeeklyMatrix();
