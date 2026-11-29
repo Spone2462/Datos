@@ -210,6 +210,11 @@
   .btn-amber { background: rgba(251, 191, 36, 0.16); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.4); }
   .btn-dark { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
   .btn-danger { background: rgba(248, 113, 113, 0.15); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
+  .btn-hot-red {
+    background: rgba(248, 113, 113, 0.18);
+    color: #fca5a5;
+    border: 1px solid #f87171;
+  }
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 
   /* Auditoría y Conflictos */
@@ -671,7 +676,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.0</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.1</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -791,6 +796,7 @@
       <div class="btn-row">
         <button class="btn btn-green-sm" onclick="saveBuilderTripleta()">💾 Guardar en Seguimiento</button>
         <button class="btn btn-dark" onclick="copyBuilderTripleta()">📋 Copiar Tripleta</button>
+        <button class="btn btn-danger" onclick="clearBuilderTripleta()">🗑️ Borrar Tripleta</button>
       </div>
     </div>
 
@@ -799,8 +805,8 @@
         <span>📋 Todos los Animales → Más Repetidos en Próx. 11 Sorteos</span>
         <span class="sub" id="allMapCountBadge">38 animales</span>
       </div>
-      <div style="font-size:0.72rem;color:var(--muted);margin-bottom:8px;">
-        Toca cualquier candidato para cargarlo rápido en la tripleta de arriba.
+      <div class="league-note" id="builderDayContextNote" style="margin-bottom:8px;">
+        Analizando resultados del día para marcar en <b style="color:var(--red);">rojo</b> los de mayor afinidad en los 11 sorteos...
       </div>
       <div id="allAnimals11Map"></div>
     </div>
@@ -2769,7 +2775,7 @@ function copiarTexto(txt) {
 }
 
 // ============================================================
-// PESTaña MANUAL & TRIPLETA (HORA PICO + MAPA 11 SORTEOS)
+// PESTAÑA MANUAL & TRIPLETA (HORA PICO + MAPA 11 SORTEOS + ROJO POR DÍA)
 // ============================================================
 function getBestHourForAnimal(list, animalName) {
   const hourCounts = {};
@@ -2798,6 +2804,34 @@ function getNext11TopForAnimal(list, triggerName, limit = 11) {
   };
 }
 
+function computeDayAffinityScores(list, todayDraws, outTodaySet, stats) {
+  const dayScores = {};
+  ANIMALITOS.forEach(a => { dayScores[a.name] = 0; });
+
+  if (!Array.isArray(todayDraws) || todayDraws.length === 0) {
+    return dayScores;
+  }
+
+  todayDraws.forEach(draw => {
+    const winCalc = computeSameDayWindowCalls(list, draw.animal, 11);
+    winCalc.ranked.forEach((cand, idx) => {
+      if (outTodaySet.has(cand.name)) return;
+      const pctNum = Number(cand.pct) || 0;
+      const rankBoost = Math.max(0, 11 - idx) * 2.5;
+      dayScores[cand.name] += pctNum * 1.4 + cand.hits * 4 + rankBoost;
+    });
+
+    const next1 = stats.next1Transitions[draw.animal] || {};
+    Object.entries(next1).forEach(([nxtName, cnt]) => {
+      if (!outTodaySet.has(nxtName)) {
+        dayScores[nxtName] += cnt * 6;
+      }
+    });
+  });
+
+  return dayScores;
+}
+
 function populateBuilderSelects() {
   const ids = ["bTrip1", "bTrip2", "bTrip3"];
   ids.forEach((id, idx) => {
@@ -2809,6 +2843,17 @@ function populateBuilderSelects() {
     ).join("");
     if (prev && findAnimalByName(prev)) sel.value = prev;
   });
+}
+
+function clearBuilderTripleta() {
+  const s1 = document.getElementById("bTrip1");
+  const s2 = document.getElementById("bTrip2");
+  const s3 = document.getElementById("bTrip3");
+  if (s1) s1.selectedIndex = 0;
+  if (s2) s2.selectedIndex = 0;
+  if (s3) s3.selectedIndex = 0;
+  renderManualBuilderTab();
+  showToast("Tripleta armada limpiada");
 }
 
 function assignAnimalToBuilderSlot(animalName) {
@@ -2855,13 +2900,36 @@ function renderManualBuilderTab() {
   const badge = document.getElementById("builderLottoBadge");
   const tableBox = document.getElementById("builderTripletaTable");
   const mapBox = document.getElementById("allAnimals11Map");
+  const ctxNote = document.getElementById("builderDayContextNote");
   if (!tableBox || !mapBox) return;
+
+  const activeISO = getActiveJourneyDate(list);
+  const todayDraws = list.filter(r => r.fecha === activeISO);
+  const outTodaySet = new Set(todayDraws.map(r => r.animal));
 
   if (badge) badge.textContent = `${LOTTO_CONFIG[currentLotto].label} • ${list.length} sor.`;
 
   populateBuilderSelects();
   const chosen = getSelectedBuilderTripleta();
   const stats = computeStats(list);
+  const dayScores = computeDayAffinityScores(list, todayDraws, outTodaySet, stats);
+
+  const scoredValues = Object.values(dayScores).filter(v => v > 0).sort((a, b) => b - a);
+  const redThreshold = scoredValues.length > 0
+    ? Math.max(12, scoredValues[Math.min(7, scoredValues.length - 1)] * 0.72)
+    : Infinity;
+
+  if (ctxNote) {
+    if (todayDraws.length > 0) {
+      const todayNames = todayDraws.map(r => r.animal).join(", ");
+      ctxNote.innerHTML =
+        `Resultados del día (${todayDraws.length}): <b>${todayNames}</b>. ` +
+        `En <b style="color:var(--red);">rojo</b> se resaltan los animales con mayor afinidad pendiente según lo salido hoy.`;
+    } else {
+      ctxNote.innerHTML =
+        `Sin sorteos cargados hoy (${formatDateDisplay(activeISO)}). Carga resultados del día para resaltar en <b style="color:var(--red);">rojo</b> los de mayor posibilidad.`;
+    }
+  }
 
   let scoreSum = 0;
   const rowsHtml = chosen.map(name => {
@@ -2870,8 +2938,9 @@ function renderManualBuilderTab() {
     const obsPct = list.length > 0 ? ((totalHits / list.length) * 100) : 0;
     const bestH = getBestHourForAnimal(list, name);
     const delay = stats.delays[name] || 0;
+    const dayBoost = Math.min(25, Math.round((dayScores[name] || 0) * 0.25));
 
-    const relStrength = Math.min(95, Math.max(10, Math.round(obsPct * 12 + Number(bestH.pct) * 1.4 + Math.min(delay, 25) * 0.8)));
+    const relStrength = Math.min(95, Math.max(10, Math.round(obsPct * 12 + Number(bestH.pct) * 1.4 + Math.min(delay, 25) * 0.8 + dayBoost)));
     scoreSum += relStrength;
 
     return `
@@ -2902,7 +2971,7 @@ function renderManualBuilderTab() {
     </div>
     <div class="league-note" style="margin-top:8px;margin-bottom:0;">
       <b>Índice de afinidad de la tripleta:</b> <span style="color:var(--accent);font-weight:800;">${avgIndex}%</span>
-      <span style="color:var(--muted);"> • Referencia estadística (frecuencia/hora/ciclo); en cada sorteo hay 38 opciones y el azar siempre influye.</span>
+      <span style="color:var(--muted);"> • Referencia estadística (frecuencia/hora/ciclo/día); en cada sorteo hay 38 opciones y el azar siempre influye.</span>
     </div>
   `;
 
@@ -2913,10 +2982,14 @@ function renderManualBuilderTab() {
     const chipsHtml = info11.items.length > 0
       ? info11.items.map(item => {
           const subA = findAnimalByName(item.name);
+          const isHotRed = !outTodaySet.has(item.name) && (dayScores[item.name] || 0) >= redThreshold;
+          const btnClass = isHotRed ? "btn btn-hot-red" : "btn btn-dark";
+          const tagHtml = isHotRed ? ` <span style="color:#ff6b6b;font-weight:900;">🔥</span>` : "";
+
           return `
-            <button type="button" class="btn btn-dark" style="padding:3px 7px;font-size:0.68rem;font-weight:700;"
-              onclick="assignAnimalToBuilderSlot('${item.name}')" title="Toca para enviar ${item.name} a la tripleta">
-              ${subA ? subA.num : ""} ${item.name} <span style="color:var(--accent);">(${item.wCount}/${info11.triggers} • ${item.pct}%)</span>
+            <button type="button" class="${btnClass}" style="padding:3px 7px;font-size:0.68rem;font-weight:700;"
+              onclick="assignAnimalToBuilderSlot('${item.name}')" title="${isHotRed ? 'Alta posibilidad según lo salido hoy • ' : ''}Toca para enviar ${item.name} a la tripleta">
+              ${subA ? subA.num : ""} ${item.name}${tagHtml} <span style="color:${isHotRed ? '#fecaca' : 'var(--accent)'};">(${item.wCount}/${info11.triggers} • ${item.pct}%)</span>
             </button>
           `;
         }).join(" ")
