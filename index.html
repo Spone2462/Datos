@@ -348,6 +348,16 @@
     margin-bottom: 10px;
   }
   .league-note b { color: var(--blue); }
+  .red-day-banner {
+    font-size: 0.74rem;
+    color: #fecaca;
+    background: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 9px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .red-day-banner b { color: #fca5a5; }
 
   .top10-list {
     display: grid;
@@ -643,6 +653,14 @@
     font-weight: 800;
     font-size: 0.68rem;
   }
+  .badge-red {
+    background: rgba(248, 113, 113, 0.16);
+    color: #fca5a5;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 0.7rem;
+  }
   .hist-table {
     width: 100%;
     border-collapse: collapse;
@@ -676,7 +694,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.5</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.6</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -729,6 +747,8 @@
         <div class="today-pills" id="todayOutPills"></div>
       </div>
 
+      <div id="redDayBanner" class="red-day-banner" style="display:none;"></div>
+
       <div class="league-note" id="dayPatternBanner">
         Leyendo comportamiento de la jornada...
       </div>
@@ -768,7 +788,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 2: MANUAL & TRIPLETA (ARMADOR + SINERGIA TOP 10 + TOP 5 FUERZA + MAPA 10 SORTEOS) -->
+  <!-- SECCIÓN 2: MANUAL & TRIPLETA -->
   <div id="sec-manual_builder" class="section">
     <div class="card">
       <div class="card-title">
@@ -887,7 +907,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 4: SECUENCIAS CRUZADAS + SECUENCIA INTERNA + CAMBIOS/PATRONES -->
+  <!-- SECCIÓN 4: SECUENCIAS CRUZADAS + SECUENCIA INTERNA + MISMO DÍA + DÍA DE ROJOS -->
   <div id="sec-secuencias" class="section">
     <div class="card">
       <div class="card-title">
@@ -953,6 +973,16 @@
           </select>
         </div>
       </div>
+    </div>
+
+    <!-- MISMO DÍA (SIN IMPORTAR LA HORA) & DÍA DE ROJOS -->
+    <div class="card">
+      <div class="card-title">
+        <span>📆 Mismo Día (Cualquier Hora) & Día de Rojos</span>
+        <span class="sub" id="sameDayRedBadge">Analizando jornada</span>
+      </div>
+      <div id="sameDayMatchesBox" style="margin-bottom:10px;"></div>
+      <div id="redDaySequenceBox"></div>
     </div>
 
     <!-- AVISOS DE CAMBIOS, SALTOS Y PATRONES DIARIOS -->
@@ -1111,7 +1141,7 @@
 
 <script>
 // ============================================================
-// TABLA OFICIAL BLINDADA (0, 00, 1..36)
+// TABLA OFICIAL BLINDADA (0, 00, 1..36) Y GRUPO ROJO
 // ============================================================
 const ANIMALITOS = [
   { num: "0",  name: "Delfin",   emoji: "🐬" },
@@ -1154,6 +1184,17 @@ const ANIMALITOS = [
   { num: "36", name: "Culebra",  emoji: "🐍" }
 ];
 
+// Animales de tono/familia roja (incluye Perico y Gallina)
+const RED_ANIMALS_SET = new Set([
+  "Alacran",
+  "Perico",
+  "Gallo",
+  "Camello",
+  "Gallina",
+  "Zamuro",
+  "Venado"
+]);
+
 const WINDOW_SPAN = 10;
 const STORAGE_KEY = "animalitos_pro_v2_db";
 const SAVED_TRIPLETA_KEY = "animalitos_pro_saved_tripleta_v1";
@@ -1172,6 +1213,10 @@ const LOTTO_CONFIG = {
   granjita: { label: "La Granjita",   hours: [8,9,10,11,12,13,14,15,16,17,18,19] },
   ruleta:   { label: "Ruleta Activa", hours: [9,10,11,12,13,14,15,16,17,18,19] }
 };
+
+function isRedAnimal(name) {
+  return RED_ANIMALS_SET.has(name);
+}
 
 function getLocalTodayISO() {
   const now = new Date();
@@ -1303,6 +1348,219 @@ function saveDB() {
     showToast("⚠️ No se pudo guardar en el navegador (espacio lleno)");
   }
   updateCounters();
+}
+
+// ============================================================
+// ANALIZADOR DE MISMO DÍA (SIN IMPORTAR HORA) & DÍA DE ROJOS
+// ============================================================
+function groupDrawsByDate(list) {
+  const map = new Map();
+  list.forEach(r => {
+    if (!r.fecha) return;
+    if (!map.has(r.fecha)) map.set(r.fecha, []);
+    map.get(r.fecha).push(r);
+  });
+  return Array.from(map.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([fecha, draws]) => ({
+      fecha,
+      draws: [...draws].sort((x, y) => Number(x.hora) - Number(y.hora))
+    }));
+}
+
+function analyzeSameDayAndRedPattern(list, activeISO) {
+  const days = groupDrawsByDate(list);
+  const activeDayObj = days.find(d => d.fecha === activeISO);
+  const todayDraws = activeDayObj ? activeDayObj.draws : [];
+  const todayAnimals = Array.from(new Set(todayDraws.map(r => r.animal)));
+
+  // 1) Días anteriores donde salieron los mismos animalitos el mismo día (sin importar hora)
+  const sameDayMatches = [];
+  const nextAfterSameDaySet = {};
+
+  if (todayAnimals.length >= 2) {
+    days.forEach(dayEntry => {
+      if (dayEntry.fecha === activeISO) return;
+      const daySet = new Set(dayEntry.draws.map(d => d.animal));
+      const matchedAnimals = todayAnimals.filter(ani => daySet.has(ani));
+
+      if (matchedAnimals.length >= 2) {
+        // Encontrar el último índice en el día donde apareció alguno de los animales coincidentes
+        let lastMatchIdx = -1;
+        dayEntry.draws.forEach((dr, idx) => {
+          if (matchedAnimals.includes(dr.animal)) lastMatchIdx = idx;
+        });
+
+        const afterDraw = (lastMatchIdx >= 0 && lastMatchIdx + 1 < dayEntry.draws.length)
+          ? dayEntry.draws[lastMatchIdx + 1]
+          : null;
+
+        if (afterDraw) {
+          nextAfterSameDaySet[afterDraw.animal] = (nextAfterSameDaySet[afterDraw.animal] || 0) + 1;
+        }
+
+        const timeSummary = matchedAnimals.map(ani => {
+          const hitDr = dayEntry.draws.find(x => x.animal === ani);
+          return `${ani} (${hitDr ? formatHour(hitDr.hora) : ""})`;
+        }).join(" + ");
+
+        sameDayMatches.push({
+          fecha: dayEntry.fecha,
+          count: matchedAnimals.length,
+          totalToday: todayAnimals.length,
+          timeSummary,
+          nextAnimal: afterDraw ? `${afterDraw.animal} (${formatHour(afterDraw.hora)})` : "Fin del día"
+        });
+      }
+    });
+  }
+
+  sameDayMatches.sort((a, b) => b.count - a.count || b.fecha.localeCompare(a.fecha));
+
+  const nextAfterSameDayRanked = Object.entries(nextAfterSameDaySet)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, cnt]) => ({ name, cnt }));
+
+  // 2) Detección de Día de Rojos y qué animales vienen tras una secuencia roja
+  const redTodayDraws = todayDraws.filter(r => isRedAnimal(r.animal));
+  const redCountToday = redTodayDraws.length;
+  const redPctToday = todayDraws.length > 0 ? Math.round((redCountToday / todayDraws.length) * 100) : 0;
+  const isRedDay = redCountToday >= 2 && (redCountToday >= Math.ceil(todayDraws.length / 2) || redPctToday >= 50);
+
+  // Contar racha consecutiva de rojos al final de hoy
+  let trailingRedStreak = 0;
+  for (let i = todayDraws.length - 1; i >= 0; i--) {
+    if (isRedAnimal(todayDraws[i].animal)) trailingRedStreak++;
+    else break;
+  }
+
+  // Buscar en días anteriores cuándo hubo 2+ rojos en el día (o racha roja) y qué vino después
+  const afterRedNextCounts = {};
+  days.forEach(dayEntry => {
+    const drs = dayEntry.draws;
+    for (let i = 0; i < drs.length - 1; i++) {
+      const redsUpToHere = drs.slice(0, i + 1).filter(x => isRedAnimal(x.animal)).length;
+      let streakHere = 0;
+      for (let k = i; k >= 0; k--) {
+        if (isRedAnimal(drs[k].animal)) streakHere++;
+        else break;
+      }
+      if (redsUpToHere >= 2 || streakHere >= 2) {
+        const nxt = drs[i + 1].animal;
+        afterRedNextCounts[nxt] = (afterRedNextCounts[nxt] || 0) + 1;
+      }
+    }
+  });
+
+  const afterRedRanked = Object.entries(afterRedNextCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([name, cnt]) => ({ name, cnt }));
+
+  return {
+    todayDraws,
+    todayAnimals,
+    sameDayMatches: sameDayMatches.slice(0, 6),
+    nextAfterSameDayRanked,
+    redCountToday,
+    redPctToday,
+    isRedDay,
+    trailingRedStreak,
+    afterRedRanked
+  };
+}
+
+function renderSameDayAndRedSection() {
+  const sameBox = document.getElementById("sameDayMatchesBox");
+  const redBox = document.getElementById("redDaySequenceBox");
+  const badge = document.getElementById("sameDayRedBadge");
+  const topBanner = document.getElementById("redDayBanner");
+  if (!sameBox || !redBox) return;
+
+  const list = getLottoData();
+  const activeISO = getActiveJourneyDate(list);
+  const info = analyzeSameDayAndRedPattern(list, activeISO);
+
+  if (badge) {
+    badge.textContent = info.isRedDay
+      ? `🔴 Día de Rojos (${info.redCountToday}/${info.todayDraws.length})`
+      : `${info.sameDayMatches.length} día(s) con coincidencias`;
+  }
+
+  if (topBanner) {
+    if (info.isRedDay) {
+      const nextRedStr = info.afterRedRanked.slice(0, 4).map(x => `${x.name} (${x.cnt}x)`).join(", ");
+      topBanner.style.display = "block";
+      topBanner.innerHTML =
+        `<b>🔴 DÍA DE ROJOS DETECTADO:</b> hoy llevan <b>${info.redCountToday}</b> rojos de <b>${info.todayDraws.length}</b> sorteos (${info.redPctToday}%). ` +
+        (nextRedStr ? `Tras secuencia roja suelen venir: <b>${nextRedStr}</b>.` : "");
+    } else {
+      topBanner.style.display = "none";
+      topBanner.innerHTML = "";
+    }
+  }
+
+  // Bloque 1: Coincidencias el mismo día sin importar la hora
+  if (info.todayAnimals.length < 2) {
+    sameBox.innerHTML = `
+      <div class="seq-summary">
+        <b>Mismo día (cualquier hora):</b> necesitas al menos 2 animales salidos en la jornada (${formatDateDisplay(activeISO)}) para comparar con otros días.
+      </div>
+    `;
+  } else if (info.sameDayMatches.length === 0) {
+    sameBox.innerHTML = `
+      <div class="seq-summary">
+        <b>Mismo día (cualquier hora):</b> aún no hay otras fechas donde coincidan 2 o más de los animales salidos hoy (<b>${info.todayAnimals.join(", ")}</b>).
+      </div>
+    `;
+  } else {
+    const afterSummary = info.nextAfterSameDayRanked.length > 0
+      ? `<div style="margin-top:4px;color:var(--accent);"><b>Luego vinieron:</b> ${info.nextAfterSameDayRanked.map(x => `${x.name} (${x.cnt}x)`).join(", ")}</div>`
+      : "";
+
+    sameBox.innerHTML = `
+      <div class="seq-summary">
+        <b>Mismo día (sin importar hora):</b> se encontraron <b>${info.sameDayMatches.length}</b> fecha(s) donde coincidieron animales de hoy.
+        ${afterSummary}
+      </div>
+      ${info.sameDayMatches.map(m => `
+        <div class="seq-row same-hit">
+          <div>
+            <div><b>${m.fecha}</b> • Coincidieron <b>${m.count}/${m.totalToday}</b> animales</div>
+            <div class="seq-sub">${m.timeSummary}</div>
+          </div>
+          <span class="badge-purple">Sig.: ${m.nextAnimal}</span>
+        </div>
+      `).join("")}
+    `;
+  }
+
+  // Bloque 2: Día de rojos y secuencia siguiente
+  const redListNames = Array.from(RED_ANIMALS_SET).join(", ");
+  const statusText = info.isRedDay
+    ? `🔴 <b>SÍ ES DÍA DE ROJOS</b> (${info.redCountToday}/${info.todayDraws.length} sorteos • ${info.redPctToday}%)${info.trailingRedStreak >= 2 ? ` • Racha actual de <b>${info.trailingRedStreak} rojos seguidos</b>` : ""}`
+    : `⚪ <b>NO es día de rojos aún</b> (${info.redCountToday}/${info.todayDraws.length} rojos hoy • ${info.redPctToday}%)`;
+
+  redBox.innerHTML = `
+    <div class="seq-summary">
+      <div>${statusText}</div>
+      <div class="seq-sub" style="margin-top:3px;">Grupo rojo: ${redListNames}</div>
+    </div>
+    ${info.afterRedRanked.length > 0
+      ? `<div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;"><b>Animales que suelen venir tras secuencia roja:</b></div>` +
+        info.afterRedRanked.map((item, idx) => {
+          const aObj = findAnimalByName(item.name) || { num: "", emoji: "" };
+          return `
+            <div class="seq-row ${idx === 0 && info.isRedDay ? "top-hit" : ""}">
+              <div><b>${aObj.num}</b> ${aObj.emoji} ${item.name}</div>
+              <span class="badge-red">${item.cnt}x tras rojos</span>
+            </div>
+          `;
+        }).join("")
+      : `<div class="seq-sub">Carga más días con secuencias rojas para ver qué animales suelen seguir.</div>`
+    }
+  `;
 }
 
 // ============================================================
@@ -2598,6 +2856,7 @@ function renderPronostico() {
   if (list.length === 0) {
     lastBox.textContent = "Sin datos cargados";
     outWrap.style.display = "none";
+    document.getElementById("redDayBanner").style.display = "none";
     renderDayPattern([], computeStats([]), activeISO, new Set());
     top10El.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;">Carga resultados en la pestaña "Cargar / JSON" para generar pronósticos.</div>`;
     tripEl.innerHTML = "";
@@ -2629,7 +2888,16 @@ function renderPronostico() {
   }
 
   const stats = computeStats(list);
+  renderSameDayAndRedSection();
   renderDayPattern(list, stats, activeISO, outTodaySet);
+
+  const dayPatternInfo = analyzeSameDayAndRedPattern(list, activeISO);
+  const redNextBoostMap = {};
+  if (dayPatternInfo.isRedDay) {
+    dayPatternInfo.afterRedRanked.forEach((item, idx) => {
+      redNextBoostMap[item.name] = item.cnt * 12 + (6 - idx) * 4;
+    });
+  }
 
   const viable = ANIMALITOS
     .filter(a => !outTodaySet.has(a.name))
@@ -2643,8 +2911,9 @@ function renderPronostico() {
       const cycle = stats.avgIntervals[a.name] || 38;
       const totalHits = stats.freq[a.name];
       const cycleRatio = delay / Math.max(cycle, 1);
+      const redSeqBoost = redNextBoostMap[a.name] || 0;
 
-      const hasRealSignal = (cycleRatio >= 0.75) || (hHits >= 2) || ((s1 + s2 + s3) >= 2);
+      const hasRealSignal = (cycleRatio >= 0.75) || (hHits >= 2) || ((s1 + s2 + s3) >= 2) || (redSeqBoost > 0);
       if (!hasRealSignal) return null;
 
       const delayScore = Math.min(cycleRatio, 2.3) * 40;
@@ -2652,7 +2921,7 @@ function renderPronostico() {
       const seqScore = s1 * 15 + s2 * 7 + s3 * 4;
       const freqScore = (totalHits / Math.max(stats.total, 1)) * 120;
 
-      const rawScore = delayScore + hourScore + seqScore + freqScore;
+      const rawScore = delayScore + hourScore + seqScore + freqScore + redSeqBoost;
 
       const jumpCandidates = [
         { label: "+1", val: s1 * 15, raw: s1 },
@@ -2816,14 +3085,12 @@ function getNext10TopForAnimal(list, triggerName, limit = WINDOW_SPAN) {
   };
 }
 
-// Calcula la coincidencia y el puesto (1..10) de cada animal dentro del Top 10 de 10 sorteos
-// de los animales que ya salieron en la jornada (ej.: Delfin, Vaca, Pavo).
 function computeDayTop10Synergy(list, todayDraws, outTodaySet) {
   const synergyMap = {};
   ANIMALITOS.forEach(a => {
     synergyMap[a.name] = {
       points: 0,
-      matches: [], // { baseName, rankPos, pct }
+      matches: [],
       bestRank: 99
     };
   });
@@ -2838,8 +3105,7 @@ function computeDayTop10Synergy(list, todayDraws, outTodaySet) {
     const top10Obj = getNext10TopForAnimal(list, baseName, WINDOW_SPAN);
     top10Obj.items.forEach(entry => {
       if (outTodaySet.has(entry.name)) return;
-      const pos = entry.rankPos; // 1 a 10
-      // Puesto #1 suma 14 pts, #2 suma 12.5, ..., #10 suma 0.5
+      const pos = entry.rankPos;
       const posPoints = Math.max(0.5, (WINDOW_SPAN + 1 - pos) * 1.5) + (Number(entry.pct) * 0.14);
 
       const s = synergyMap[entry.name];
@@ -2849,7 +3115,6 @@ function computeDayTop10Synergy(list, todayDraws, outTodaySet) {
     });
   });
 
-  // Bono extra cuando coincide en 2 o más bases del día (ej. Gato en Delfin, Vaca y Pavo)
   Object.values(synergyMap).forEach(s => {
     if (s.matches.length >= 2) {
       s.points += (s.matches.length - 1) * 7.5;
@@ -2871,16 +3136,13 @@ function computeAnimalStrengthScore(name, list, stats, synergyMap) {
   const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.0);
   const syn = synergyMap[name] || { points: 0, matches: [], bestRank: 99 };
 
-  // Base individual clara y escalonada (para que no todos lleguen a 95)
   const individualBase =
     24 +
     obsPct * 9.5 +
     Number(bestH.pct) * 3.2 +
     cycleRatio * 7.5;
 
-  // Sinergia según puestos en Top 10 de los animales salidos hoy (ej.: Gato llega a ~95%)
   const synBoost = Math.min(34, Math.round(syn.points * 0.85));
-
   const strengthPct = Math.min(95, Math.max(25, Math.round(individualBase + synBoost)));
 
   return {
@@ -3034,7 +3296,6 @@ function renderManualBuilderTab() {
     strengthByAnimal[a.name] = computeAnimalStrengthScore(a.name, list, stats, synergyMap);
   });
 
-  // Top 5 de Mayor Fuerza
   if (top5Box) {
     if (list.length === 0) {
       top5Box.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para calcular el Top 5 de fuerza.</div>`;
@@ -3523,6 +3784,7 @@ function renderSecuencias() {
   const sameSummaryEl = document.getElementById("sameSummaryBox");
 
   renderAutoBanner(originKey, targetKey, windowMode, hourFilter);
+  renderSameDayAndRedSection();
   renderDeepPatterns();
 
   const originLabel = LOTTO_CONFIG[originKey].label;
