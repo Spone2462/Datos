@@ -358,6 +358,21 @@
     margin-bottom: 10px;
   }
   .red-day-banner b { color: #fca5a5; }
+  .streak3-box {
+    background: rgba(248, 113, 113, 0.08);
+    border: 1px solid rgba(248, 113, 113, 0.38);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    margin-bottom: 10px;
+    font-size: 0.76rem;
+  }
+  .streak3-title {
+    font-weight: 800;
+    color: #fca5a5;
+    margin-bottom: 6px;
+    font-size: 0.78rem;
+  }
 
   .top10-list {
     display: grid;
@@ -694,7 +709,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.6</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.8</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -907,7 +922,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 4: SECUENCIAS CRUZADAS + SECUENCIA INTERNA + MISMO DÍA + DÍA DE ROJOS -->
+  <!-- SECCIÓN 4: SECUENCIAS CRUZADAS + SECUENCIA INTERNA + MISMO DÍA + DÍA DE ROJOS SEPARADO -->
   <div id="sec-secuencias" class="section">
     <div class="card">
       <div class="card-title">
@@ -975,11 +990,11 @@
       </div>
     </div>
 
-    <!-- MISMO DÍA (SIN IMPORTAR LA HORA) & DÍA DE ROJOS -->
+    <!-- SEÑAL INDEPENDIENTE POR LOTERÍA: MISMO DÍA & DÍA DE ROJOS & 3 ROJOS SEGUIDOS -->
     <div class="card">
       <div class="card-title">
-        <span>📆 Mismo Día (Cualquier Hora) & Día de Rojos</span>
-        <span class="sub" id="sameDayRedBadge">Analizando jornada</span>
+        <span>📆 Señal Propia de la Lotería: Mismo Día, Rojos y 3 Seguidos</span>
+        <span class="sub" id="sameDayRedBadge">Analizando lotería</span>
       </div>
       <div id="sameDayMatchesBox" style="margin-bottom:10px;"></div>
       <div id="redDaySequenceBox"></div>
@@ -1184,13 +1199,15 @@ const ANIMALITOS = [
   { num: "36", name: "Culebra",  emoji: "🐍" }
 ];
 
-// Animales de tono/familia roja (incluye Perico y Gallina)
+// Animales de grupo/aro rojo (ajusta aquí cualquier animal rojo de tu tabla)
 const RED_ANIMALS_SET = new Set([
   "Alacran",
   "Perico",
+  "Aguila",
   "Gallo",
   "Camello",
   "Gallina",
+  "Perro",
   "Zamuro",
   "Venado"
 ]);
@@ -1351,7 +1368,8 @@ function saveDB() {
 }
 
 // ============================================================
-// ANALIZADOR DE MISMO DÍA (SIN IMPORTAR HORA) & DÍA DE ROJOS
+// ANALIZADOR INDEPENDIENTE POR LOTERÍA:
+// MISMO DÍA (SIN HORA) + DÍA DE ROJOS + RACHA DE 3 ROJOS SEGUIDOS
 // ============================================================
 function groupDrawsByDate(list) {
   const map = new Map();
@@ -1368,13 +1386,14 @@ function groupDrawsByDate(list) {
     }));
 }
 
-function analyzeSameDayAndRedPattern(list, activeISO) {
+function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
+  const lottoLabel = LOTTO_CONFIG[lottoKey]?.label || lottoKey;
   const days = groupDrawsByDate(list);
   const activeDayObj = days.find(d => d.fecha === activeISO);
   const todayDraws = activeDayObj ? activeDayObj.draws : [];
   const todayAnimals = Array.from(new Set(todayDraws.map(r => r.animal)));
 
-  // 1) Días anteriores donde salieron los mismos animalitos el mismo día (sin importar hora)
+  // 1) Coincidencias el mismo día (sin importar hora) dentro de ESTA lotería
   const sameDayMatches = [];
   const nextAfterSameDaySet = {};
 
@@ -1385,7 +1404,6 @@ function analyzeSameDayAndRedPattern(list, activeISO) {
       const matchedAnimals = todayAnimals.filter(ani => daySet.has(ani));
 
       if (matchedAnimals.length >= 2) {
-        // Encontrar el último índice en el día donde apareció alguno de los animales coincidentes
         let lastMatchIdx = -1;
         dayEntry.draws.forEach((dr, idx) => {
           if (matchedAnimals.includes(dr.animal)) lastMatchIdx = idx;
@@ -1422,20 +1440,111 @@ function analyzeSameDayAndRedPattern(list, activeISO) {
     .slice(0, 5)
     .map(([name, cnt]) => ({ name, cnt }));
 
-  // 2) Detección de Día de Rojos y qué animales vienen tras una secuencia roja
+  // 2) Detección de Día de Rojos SOLO en esta lotería
   const redTodayDraws = todayDraws.filter(r => isRedAnimal(r.animal));
   const redCountToday = redTodayDraws.length;
   const redPctToday = todayDraws.length > 0 ? Math.round((redCountToday / todayDraws.length) * 100) : 0;
-  const isRedDay = redCountToday >= 2 && (redCountToday >= Math.ceil(todayDraws.length / 2) || redPctToday >= 50);
 
-  // Contar racha consecutiva de rojos al final de hoy
   let trailingRedStreak = 0;
   for (let i = todayDraws.length - 1; i >= 0; i--) {
     if (isRedAnimal(todayDraws[i].animal)) trailingRedStreak++;
     else break;
   }
 
-  // Buscar en días anteriores cuándo hubo 2+ rojos en el día (o racha roja) y qué vino después
+  const isRedDay = redCountToday >= 2;
+
+  // Buscar últimas 3 rojas consecutivas en la jornada actual
+  const lastThreeReds = [];
+  for (let i = todayDraws.length - 1; i >= 0 && lastThreeReds.length < 3; i--) {
+    if (isRedAnimal(todayDraws[i].animal)) {
+      lastThreeReds.unshift(todayDraws[i]);
+    } else if (lastThreeReds.length > 0) {
+      break;
+    }
+  }
+  const hasThreeConsecutiveRedsToday = lastThreeReds.length >= 3;
+
+  // Buscar en el historial de ESTA lotería cuándo salieron 3 rojos seguidos
+  const threeRedCases = [];
+  const nextAfterThreeRedsCounts = {};
+  const nextRedAfterThreeRedsCounts = {};
+
+  for (let i = 0; i < list.length - 2; i++) {
+    const a = list[i];
+    const b = list[i + 1];
+    const c = list[i + 2];
+    if (isRedAnimal(a.animal) && isRedAnimal(b.animal) && isRedAnimal(c.animal)) {
+      const isCurrentActiveSlice =
+        hasThreeConsecutiveRedsToday &&
+        a.fecha === activeISO &&
+        a.hora === lastThreeReds[0].hora &&
+        b.hora === lastThreeReds[1].hora &&
+        c.hora === lastThreeReds[2].hora;
+
+      if (isCurrentActiveSlice) continue;
+
+      const nextDraw = (i + 3 < list.length) ? list[i + 3] : null;
+      if (nextDraw) {
+        nextAfterThreeRedsCounts[nextDraw.animal] = (nextAfterThreeRedsCounts[nextDraw.animal] || 0) + 1;
+        if (isRedAnimal(nextDraw.animal)) {
+          nextRedAfterThreeRedsCounts[nextDraw.animal] = (nextRedAfterThreeRedsCounts[nextDraw.animal] || 0) + 1;
+        }
+      }
+
+      const exactTripleMatch = hasThreeConsecutiveRedsToday
+        ? [a.animal, b.animal, c.animal].filter((nm, idx) => nm === lastThreeReds[idx].animal).length
+        : 0;
+
+      threeRedCases.push({
+        fecha: c.fecha,
+        triple: `${a.animal} → ${b.animal} → ${c.animal}`,
+        hours: `${formatHour(a.hora)}–${formatHour(c.hora)}`,
+        nextAnimal: nextDraw ? `${nextDraw.animal} (${formatHour(nextDraw.hora)})` : "Sin siguiente",
+        exactTripleMatch
+      });
+    }
+  }
+
+  threeRedCases.sort((x, y) => y.exactTripleMatch - x.exactTripleMatch || y.fecha.localeCompare(x.fecha));
+
+  const nextAfterThreeRedsRanked = Object.entries(nextAfterThreeRedsCounts)
+    .sort((x, y) => y[1] - x[1])
+    .slice(0, 6)
+    .map(([name, cnt]) => ({ name, cnt }));
+
+  // Qué rojo tiene más posibilidad: combina sucesor rojo tras 3 rojos + frecuencia/retraso del grupo rojo en esta lotería
+  const totalDraws = Math.max(list.length, 1);
+  const redCandidates = Array.from(RED_ANIMALS_SET).map(rName => {
+    const aObj = findAnimalByName(rName) || { num: "", name: rName, emoji: "" };
+    const after3RedHits = nextRedAfterThreeRedsCounts[rName] || 0;
+    const generalHits = list.filter(x => x.animal === rName).length;
+    const obsPct = (generalHits / totalDraws) * 100;
+
+    let delay = list.length;
+    for (let k = list.length - 1; k >= 0; k--) {
+      if (list[k].animal === rName) {
+        delay = list.length - 1 - k;
+        break;
+      }
+    }
+
+    const score = after3RedHits * 28 + obsPct * 7 + Math.min(delay, 25) * 1.4;
+    return {
+      ...aObj,
+      after3RedHits,
+      generalHits,
+      delay,
+      score
+    };
+  }).sort((x, y) => y.score - x.score);
+
+  const maxRedScore = Math.max(redCandidates[0]?.score || 1, 1);
+  const topRedPossibilities = redCandidates.slice(0, 4).map(rc => ({
+    ...rc,
+    relPct: Math.min(92, Math.max(22, Math.round((rc.score / maxRedScore) * 88)))
+  }));
+
+  // También calcular sucesores generales tras secuencia roja en esta lotería
   const afterRedNextCounts = {};
   days.forEach(dayEntry => {
     const drs = dayEntry.draws;
@@ -1459,14 +1568,22 @@ function analyzeSameDayAndRedPattern(list, activeISO) {
     .map(([name, cnt]) => ({ name, cnt }));
 
   return {
+    lottoKey,
+    lottoLabel,
     todayDraws,
     todayAnimals,
+    redTodayDraws,
     sameDayMatches: sameDayMatches.slice(0, 6),
     nextAfterSameDayRanked,
     redCountToday,
     redPctToday,
     isRedDay,
     trailingRedStreak,
+    lastThreeReds,
+    hasThreeConsecutiveRedsToday,
+    threeRedCases: threeRedCases.slice(0, 5),
+    nextAfterThreeRedsRanked,
+    topRedPossibilities,
     afterRedRanked
   };
 }
@@ -1478,40 +1595,45 @@ function renderSameDayAndRedSection() {
   const topBanner = document.getElementById("redDayBanner");
   if (!sameBox || !redBox) return;
 
-  const list = getLottoData();
+  const list = getLottoData(currentLotto);
   const activeISO = getActiveJourneyDate(list);
-  const info = analyzeSameDayAndRedPattern(list, activeISO);
+  const info = analyzeSameDayAndRedPattern(list, activeISO, currentLotto);
 
   if (badge) {
     badge.textContent = info.isRedDay
-      ? `🔴 Día de Rojos (${info.redCountToday}/${info.todayDraws.length})`
-      : `${info.sameDayMatches.length} día(s) con coincidencias`;
+      ? `🔴 ${info.lottoLabel}: ${info.redCountToday}/${info.todayDraws.length} rojos`
+      : `${info.lottoLabel}: ${info.redCountToday}/${info.todayDraws.length} rojos`;
   }
 
   if (topBanner) {
     if (info.isRedDay) {
-      const nextRedStr = info.afterRedRanked.slice(0, 4).map(x => `${x.name} (${x.cnt}x)`).join(", ");
+      const nextStr = info.hasThreeConsecutiveRedsToday && info.nextAfterThreeRedsRanked.length > 0
+        ? `Tras 3 rojos seguidos suele venir: <b>${info.nextAfterThreeRedsRanked.slice(0, 4).map(x => `${x.name} (${x.cnt}x)`).join(", ")}</b>.`
+        : (info.afterRedRanked.length > 0
+            ? `Tras secuencia roja suele venir: <b>${info.afterRedRanked.slice(0, 4).map(x => `${x.name} (${x.cnt}x)`).join(", ")}</b>.`
+            : "");
       topBanner.style.display = "block";
       topBanner.innerHTML =
-        `<b>🔴 DÍA DE ROJOS DETECTADO:</b> hoy llevan <b>${info.redCountToday}</b> rojos de <b>${info.todayDraws.length}</b> sorteos (${info.redPctToday}%). ` +
-        (nextRedStr ? `Tras secuencia roja suelen venir: <b>${nextRedStr}</b>.` : "");
+        `<b>🔴 DÍA DE ROJOS EN ${info.lottoLabel.toUpperCase()}:</b> lleva <b>${info.redCountToday}</b> rojos de <b>${info.todayDraws.length}</b> sorteos (${info.redPctToday}%). ` +
+        (info.hasThreeConsecutiveRedsToday ? `¡<b>3 ROJOS SEGUIDOS</b> (${info.lastThreeReds.map(r => r.animal).join(" → ")})! ` : "") +
+        nextStr;
     } else {
       topBanner.style.display = "none";
       topBanner.innerHTML = "";
     }
   }
 
-  // Bloque 1: Coincidencias el mismo día sin importar la hora
+  // Bloque 1: Mismo día (cualquier hora) en esta lotería
   if (info.todayAnimals.length < 2) {
     sameBox.innerHTML = `
       <div class="seq-summary">
-        <b>Mismo día (cualquier hora):</b> necesitas al menos 2 animales salidos en la jornada (${formatDateDisplay(activeISO)}) para comparar con otros días.
+        <b>${info.lottoLabel} • Mismo día (cualquier hora):</b> necesitas al menos 2 animales salidos en la jornada (${formatDateDisplay(activeISO)}) para comparar en esta lotería.
       </div>
     `;
   } else if (info.sameDayMatches.length === 0) {
     sameBox.innerHTML = `
       <div class="seq-summary">
-        <b>Mismo día (cualquier hora):</b> aún no hay otras fechas donde coincidan 2 o más de los animales salidos hoy (<b>${info.todayAnimals.join(", ")}</b>).
+        <b>${info.lottoLabel} • Mismo día (cualquier hora):</b> sin otras fechas en ${info.lottoLabel} con 2+ coincidencias de hoy (<b>${info.todayAnimals.join(", ")}</b>).
       </div>
     `;
   } else {
@@ -1521,7 +1643,7 @@ function renderSameDayAndRedSection() {
 
     sameBox.innerHTML = `
       <div class="seq-summary">
-        <b>Mismo día (sin importar hora):</b> se encontraron <b>${info.sameDayMatches.length}</b> fecha(s) donde coincidieron animales de hoy.
+        <b>${info.lottoLabel} • Mismo día (sin importar hora):</b> <b>${info.sameDayMatches.length}</b> fecha(s) previa(s) con coincidencias.
         ${afterSummary}
       </div>
       ${info.sameDayMatches.map(m => `
@@ -1536,19 +1658,45 @@ function renderSameDayAndRedSection() {
     `;
   }
 
-  // Bloque 2: Día de rojos y secuencia siguiente
-  const redListNames = Array.from(RED_ANIMALS_SET).join(", ");
+  // Bloque 2: Día de rojos + Racha de 3 rojos seguidos en ESTA lotería
+  const todayRedNames = info.redTodayDraws.map(r => `${r.animal} (${formatHour(r.hora)})`).join(", ");
   const statusText = info.isRedDay
-    ? `🔴 <b>SÍ ES DÍA DE ROJOS</b> (${info.redCountToday}/${info.todayDraws.length} sorteos • ${info.redPctToday}%)${info.trailingRedStreak >= 2 ? ` • Racha actual de <b>${info.trailingRedStreak} rojos seguidos</b>` : ""}`
-    : `⚪ <b>NO es día de rojos aún</b> (${info.redCountToday}/${info.todayDraws.length} rojos hoy • ${info.redPctToday}%)`;
+    ? `🔴 <b>SÍ ES DÍA DE ROJOS EN ${info.lottoLabel.toUpperCase()}</b> (${info.redCountToday}/${info.todayDraws.length} sorteos • ${info.redPctToday}%)${todayRedNames ? ` → <b>${todayRedNames}</b>` : ""}`
+    : `⚪ <b>NO es día de rojos aún en ${info.lottoLabel}</b> (${info.redCountToday}/${info.todayDraws.length} rojos • ${info.redPctToday}%${todayRedNames ? ` → ${todayRedNames}` : ""})`;
+
+  const threeRedHtml = `
+    <div class="streak3-box">
+      <div class="streak3-title">
+        ${info.hasThreeConsecutiveRedsToday
+          ? `🔥 3 ROJOS SEGUIDOS DETECTADOS EN ${info.lottoLabel.toUpperCase()}: ${info.lastThreeReds.map(r => `${r.animal} (${formatHour(r.hora)})`).join(" → ")}`
+          : `📌 Secuencia de 3 Rojos Seguidos en ${info.lottoLabel} (Racha actual: ${info.trailingRedStreak} rojo(s))`}
+      </div>
+      <div class="seq-sub" style="margin-bottom:6px;">
+        ${info.nextAfterThreeRedsRanked.length > 0
+          ? `<b>Qué vino después de 3 rojos seguidos:</b> ${info.nextAfterThreeRedsRanked.map(x => `${x.name} (${x.cnt}x)`).join(", ")}`
+          : `Aún no hay suficientes casos previos de 3 rojos seguidos en ${info.lottoLabel} para mostrar sucesores.`}
+      </div>
+      <div class="seq-sub" style="margin-bottom:6px;color:var(--amber);">
+        <b>Rojo con mayor posibilidad ahora:</b> ${info.topRedPossibilities.map(rc => `${rc.num} ${rc.name} (${rc.relPct}%)`).join(" • ")}
+      </div>
+      ${info.threeRedCases.length > 0
+        ? info.threeRedCases.map(tc => `
+            <div style="font-size:0.71rem;color:var(--muted);padding:3px 0;border-top:1px dashed rgba(248,113,113,0.2);">
+              <b>${tc.fecha}</b> (${tc.hours}): ${tc.triple} → <b>Sig.: ${tc.nextAnimal}</b>
+            </div>
+          `).join("")
+        : ""}
+    </div>
+  `;
 
   redBox.innerHTML = `
     <div class="seq-summary">
       <div>${statusText}</div>
-      <div class="seq-sub" style="margin-top:3px;">Grupo rojo: ${redListNames}</div>
+      <div class="seq-sub" style="margin-top:3px;">Grupo rojo: ${Array.from(RED_ANIMALS_SET).join(", ")}</div>
     </div>
+    ${threeRedHtml}
     ${info.afterRedRanked.length > 0
-      ? `<div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;"><b>Animales que suelen venir tras secuencia roja:</b></div>` +
+      ? `<div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;"><b>Animales que suelen venir tras secuencia roja (${info.lottoLabel}):</b></div>` +
         info.afterRedRanked.map((item, idx) => {
           const aObj = findAnimalByName(item.name) || { num: "", emoji: "" };
           return `
@@ -1558,7 +1706,7 @@ function renderSameDayAndRedSection() {
             </div>
           `;
         }).join("")
-      : `<div class="seq-sub">Carga más días con secuencias rojas para ver qué animales suelen seguir.</div>`
+      : `<div class="seq-sub">Carga más días con secuencias rojas en ${info.lottoLabel} para ver qué animales suelen seguir.</div>`
     }
   `;
 }
@@ -2891,11 +3039,14 @@ function renderPronostico() {
   renderSameDayAndRedSection();
   renderDayPattern(list, stats, activeISO, outTodaySet);
 
-  const dayPatternInfo = analyzeSameDayAndRedPattern(list, activeISO);
+  const dayPatternInfo = analyzeSameDayAndRedPattern(list, activeISO, currentLotto);
   const redNextBoostMap = {};
-  if (dayPatternInfo.isRedDay) {
-    dayPatternInfo.afterRedRanked.forEach((item, idx) => {
-      redNextBoostMap[item.name] = item.cnt * 12 + (6 - idx) * 4;
+  if (dayPatternInfo.isRedDay || dayPatternInfo.hasThreeConsecutiveRedsToday) {
+    const sourceRanked = dayPatternInfo.hasThreeConsecutiveRedsToday && dayPatternInfo.nextAfterThreeRedsRanked.length > 0
+      ? dayPatternInfo.nextAfterThreeRedsRanked
+      : dayPatternInfo.afterRedRanked;
+    sourceRanked.forEach((item, idx) => {
+      redNextBoostMap[item.name] = item.cnt * 13 + (6 - idx) * 4;
     });
   }
 
