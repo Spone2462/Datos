@@ -348,6 +348,16 @@
     margin-bottom: 10px;
   }
   .league-note b { color: var(--blue); }
+  .shift-alert {
+    font-size: 0.73rem;
+    color: #fde68a;
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    border-radius: 9px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .shift-alert b { color: var(--amber); }
   .red-day-banner {
     font-size: 0.74rem;
     color: #fecaca;
@@ -709,7 +719,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.9</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.6.0</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -752,9 +762,19 @@
           <select id="targetHourSelect" onchange="renderPronostico()"></select>
         </div>
         <div>
-          <label>Último resultado registrado:</label>
-          <div id="lastResultBox" style="padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:9px;font-size:0.82rem;font-weight:700;color:var(--amber);">Sin datos</div>
+          <label>Sesión de análisis:</label>
+          <select id="pronSessionSelect" onchange="syncSessionSelects('pronSessionSelect'); renderPronostico();">
+            <option value="30">Último mes (30 días)</option>
+            <option value="60">Últimos 2 meses (60 días)</option>
+            <option value="15">Últimos 15 días</option>
+            <option value="all" selected>Todo el historial (1 año+)</option>
+          </select>
         </div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label>Último resultado registrado:</label>
+        <div id="lastResultBox" style="padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:9px;font-size:0.82rem;font-weight:700;color:var(--amber);">Sin datos</div>
       </div>
 
       <div id="todayOutWrap" style="display:none;">
@@ -762,6 +782,7 @@
         <div class="today-pills" id="todayOutPills"></div>
       </div>
 
+      <div id="sessionShiftBanner" class="shift-alert" style="display:none;"></div>
       <div id="redDayBanner" class="red-day-banner" style="display:none;"></div>
       <div id="redForecastCard" class="streak3-box" style="display:none;"></div>
 
@@ -850,6 +871,25 @@
         <span>📋 Top 10 por Animal → Próx. 10 Sorteos</span>
         <span class="sub" id="allMapCountBadge">38 animales • Top 10</span>
       </div>
+
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div>
+          <label>Dividir por sesión / periodo:</label>
+          <select id="sessionWindowSelect" onchange="syncSessionSelects('sessionWindowSelect'); renderManualBuilderTab();">
+            <option value="all" selected>Todo el historial (1 año+)</option>
+            <option value="60">Últimos 2 meses (60 días)</option>
+            <option value="30">Último mes (30 días)</option>
+            <option value="15">Últimos 15 días</option>
+          </select>
+        </div>
+        <div>
+          <label>Cambio de lógica detectado:</label>
+          <div id="sessionShiftMini" style="padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:9px;font-size:0.74rem;color:var(--amber);font-weight:700;">
+            Comparando etapas...
+          </div>
+        </div>
+      </div>
+
       <div class="league-note" id="builderDayContextNote" style="margin-bottom:8px;">
         Analizando resultados del día para marcar en <b style="color:var(--red);">rojo</b> los de mayor afinidad en los 10 sorteos...
       </div>
@@ -1200,7 +1240,6 @@ const ANIMALITOS = [
   { num: "36", name: "Culebra",  emoji: "🐍" }
 ];
 
-// Animales de grupo/aro rojo (ajusta aquí cualquier animal rojo de tu tabla)
 const RED_ANIMALS_SET = new Set([
   "Alacran",
   "Perico",
@@ -1257,6 +1296,113 @@ function formatDateDisplay(isoDate) {
   if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || "";
   const [y, m, d] = isoDate.split("-");
   return `${d}/${m}/${y}`;
+}
+
+function getSelectedSessionDays() {
+  const el = document.getElementById("sessionWindowSelect") || document.getElementById("pronSessionSelect");
+  return el ? el.value : "all";
+}
+
+function syncSessionSelects(sourceId) {
+  const src = document.getElementById(sourceId);
+  if (!src) return;
+  const val = src.value;
+  const s1 = document.getElementById("sessionWindowSelect");
+  const s2 = document.getElementById("pronSessionSelect");
+  if (s1 && s1.value !== val) s1.value = val;
+  if (s2 && s2.value !== val) s2.value = val;
+}
+
+function getSessionFilteredList(list, sessionVal = getSelectedSessionDays()) {
+  if (!Array.isArray(list) || list.length === 0) return [];
+  if (!sessionVal || sessionVal === "all") return list;
+
+  const daysBack = Math.max(1, Number(sessionVal) || 30);
+  const anchorISO = getActiveJourneyDate(list);
+  const parts = anchorISO.split("-");
+  if (parts.length !== 3) return list;
+
+  const anchorDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 23, 59, 59);
+  if (isNaN(anchorDate.getTime())) return list;
+
+  const cutoffDate = new Date(anchorDate.getTime() - daysBack * 24 * 60 * 60 * 1000);
+  const y = cutoffDate.getFullYear();
+  const m = String(cutoffDate.getMonth() + 1).padStart(2, "0");
+  const d = String(cutoffDate.getDate()).padStart(2, "0");
+  const cutoffISO = `${y}-${m}-${d}`;
+
+  const filtered = list.filter(r => r.fecha >= cutoffISO);
+  return filtered.length >= 12 ? filtered : list;
+}
+
+function analyzeSessionLogicShift(fullList) {
+  if (!Array.isArray(fullList) || fullList.length < 40) {
+    return {
+      hasShift: false,
+      shortText: "Historial corto para comparar etapas",
+      bannerText: ""
+    };
+  }
+
+  const recent30 = getSessionFilteredList(fullList, "30");
+  const prev30 = fullList.filter(r => !recent30.includes(r)).slice(-recent30.length);
+
+  if (recent30.length < 15 || prev30.length < 15) {
+    return {
+      hasShift: false,
+      shortText: "Etapa estable",
+      bannerText: ""
+    };
+  }
+
+  const countMap = (arr) => {
+    const map = {};
+    ANIMALITOS.forEach(a => map[a.name] = 0);
+    arr.forEach(r => { if (map[r.animal] !== undefined) map[r.animal]++; });
+    return map;
+  };
+
+  const rMap = countMap(recent30);
+  const pMap = countMap(prev30);
+
+  const risers = ANIMALITOS.map(a => {
+    const rRate = (rMap[a.name] / recent30.length) * 100;
+    const pRate = (pMap[a.name] / prev30.length) * 100;
+    return { ...a, diff: rRate - pRate, rRate, pRate };
+  }).sort((a, b) => b.diff - a.diff);
+
+  const topRisers = risers.slice(0, 3).filter(x => x.diff > 0.8);
+
+  const avgStep = (arr) => {
+    let sum = 0, cnt = 0;
+    for (let i = 1; i < arr.length; i++) {
+      const i1 = getOfficialIndex(arr[i - 1].animal);
+      const i2 = getOfficialIndex(arr[i].animal);
+      if (i1 >= 0 && i2 >= 0) {
+        sum += Math.abs(i2 - i1);
+        cnt++;
+      }
+    }
+    return cnt > 0 ? sum / cnt : 0;
+  };
+
+  const stepRecent = avgStep(recent30);
+  const stepPrev = avgStep(prev30);
+  const stepChangePct = stepPrev > 0 ? Math.round(((stepRecent - stepPrev) / stepPrev) * 100) : 0;
+
+  const riserNames = topRisers.map(x => `${x.num} ${x.name} (+${x.diff.toFixed(1)}%)`).join(", ");
+  const stepDesc = Math.abs(stepChangePct) >= 12
+    ? ` • Salto promedio cambió ${stepChangePct > 0 ? "+" : ""}${stepChangePct}% (${stepPrev.toFixed(1)} → ${stepRecent.toFixed(1)} cas.)`
+    : "";
+
+  return {
+    hasShift: topRisers.length > 0 || Math.abs(stepChangePct) >= 12,
+    shortText: topRisers.length > 0 ? `Suben 30d: ${topRisers[0].num} ${topRisers[0].name}` : "Sin alza fuerte",
+    bannerText:
+      `<b>⚡ Cambio de ritmo (Últimos 30 días vs. etapa anterior):</b> ` +
+      (riserNames ? `animales que repuntaron: <b>${riserNames}</b>.` : `sin repuntes marcados.`) +
+      stepDesc
+  };
 }
 
 function syncManualDateToJourney() {
@@ -2923,7 +3069,8 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
 
   const slotKey = getFixedCutSlot(targetHour);
   const corteLabel = getFixedCutLabel(slotKey);
-  const cacheKey = `${currentLotto}|${activeISO}|${slotKey}|w10`;
+  const sessionVal = getSelectedSessionDays();
+  const cacheKey = `${currentLotto}|${activeISO}|${slotKey}|${sessionVal}|w10`;
 
   if (!forceRecalc && dayCutCache && dayCutCache.key === cacheKey && Array.isArray(dayCutCache.picked) && dayCutCache.picked.length === 3) {
     lastGeneratedTripletaNames = dayCutCache.picked.map(x => x.name);
@@ -2952,12 +3099,13 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
     return;
   }
 
+  const analysisList = getSessionFilteredList(list, sessionVal);
   const candidateScores = {};
   const chainNotes = [];
   ANIMALITOS.forEach(a => { candidateScores[a.name] = 0; });
 
   todayDraws.forEach(draw => {
-    const winCalc = computeSameDayWindowCalls(list, draw.animal, WINDOW_SPAN);
+    const winCalc = computeSameDayWindowCalls(analysisList, draw.animal, WINDOW_SPAN);
     const topCalls = winCalc.ranked.slice(0, 3);
     if (topCalls.length > 0) {
       const summaryLine = topCalls.map(c => `#${c.rankPos} ${c.name} (${c.pct}%)`).join(", ");
@@ -3031,20 +3179,25 @@ function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
 }
 
 function renderPronostico() {
-  const list = getLottoData();
+  const fullList = getLottoData();
+  const sessionVal = getSelectedSessionDays();
+  const list = getSessionFilteredList(fullList, sessionVal);
+
   const top10El = document.getElementById("top10Container");
   const tripEl = document.getElementById("tripletasContainer");
   const lastBox = document.getElementById("lastResultBox");
   const outWrap = document.getElementById("todayOutWrap");
   const outPills = document.getElementById("todayOutPills");
   const noteEl = document.getElementById("leagueSummaryNote");
-  const activeISO = getActiveJourneyDate(list);
+  const shiftBanner = document.getElementById("sessionShiftBanner");
+  const activeISO = getActiveJourneyDate(fullList);
 
-  if (list.length === 0) {
+  if (fullList.length === 0) {
     lastBox.textContent = "Sin datos cargados";
     outWrap.style.display = "none";
     document.getElementById("redDayBanner").style.display = "none";
     document.getElementById("redForecastCard").style.display = "none";
+    if (shiftBanner) shiftBanner.style.display = "none";
     renderDayPattern([], computeStats([]), activeISO, new Set());
     top10El.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;">Carga resultados en la pestaña "Cargar / JSON" para generar pronósticos.</div>`;
     tripEl.innerHTML = "";
@@ -3053,14 +3206,25 @@ function renderPronostico() {
     return;
   }
 
-  const last = list[list.length - 1];
+  const shiftInfo = analyzeSessionLogicShift(fullList);
+  if (shiftBanner) {
+    if (shiftInfo.hasShift && shiftInfo.bannerText) {
+      shiftBanner.style.display = "block";
+      shiftBanner.innerHTML = shiftInfo.bannerText;
+    } else {
+      shiftBanner.style.display = "none";
+      shiftBanner.innerHTML = "";
+    }
+  }
+
+  const last = fullList[fullList.length - 1];
   const lastAni = findAnimalByName(last.animal) || { num: last.numero, emoji: "" };
   lastBox.textContent = `${lastAni.num} ${last.animal} (${last.fecha} • ${formatHour(last.hora)})`;
 
   const targetHour = Number(document.getElementById("targetHourSelect").value);
   document.getElementById("nextDrawLabel").textContent = `Para: ${formatHour(targetHour)} (${formatDateDisplay(activeISO)})`;
 
-  const outToday = list
+  const outToday = fullList
     .filter(r => r.fecha === activeISO && Number(r.hora) < targetHour)
     .map(r => r.animal);
   const outTodaySet = new Set(outToday);
@@ -3077,7 +3241,7 @@ function renderPronostico() {
 
   const stats = computeStats(list);
   renderSameDayAndRedSection();
-  renderDayPattern(list, stats, activeISO, outTodaySet);
+  renderDayPattern(fullList, stats, activeISO, outTodaySet);
 
   const dayPatternInfo = analyzeSameDayAndRedPattern(list, activeISO, currentLotto);
   renderRedForecastBox(dayPatternInfo, outTodaySet);
@@ -3155,10 +3319,12 @@ function renderPronostico() {
 
   const combinedTop10 = [...top7, ...cross3, ...remainingFill].slice(0, 10);
 
+  const sesLabel = sessionVal === "all" ? "Todo el historial" : `Últimos ${sessionVal} días (${list.length} sor.)`;
+
   if (noteEl) {
     noteEl.innerHTML = cross3.length > 0
-      ? `Liga: <b>${top7.length} Top local</b> + <b>${cross3.length} Cruce</b> (${crossInfo.metaLabel}) + <b>${remainingFill.length} respaldo</b>.`
-      : `Liga: <b>${top7.length} Top local</b> + <b>${remainingFill.length} respaldo</b> (sin cruce activo con datos suficientes).`;
+      ? `Sesión: <b>${sesLabel}</b> • <b>${top7.length} Top local</b> + <b>${cross3.length} Cruce</b> (${crossInfo.metaLabel}) + <b>${remainingFill.length} respaldo</b>.`
+      : `Sesión: <b>${sesLabel}</b> • <b>${top7.length} Top local</b> + <b>${remainingFill.length} respaldo</b>.`;
   }
 
   if (combinedTop10.length === 0) {
@@ -3200,8 +3366,8 @@ function renderPronostico() {
     }).join("");
   }
 
-  renderDayTripleta(list, outTodaySet);
-  renderSavedTripleta(list, outTodaySet, stats, targetHour);
+  renderDayTripleta(fullList, outTodaySet);
+  renderSavedTripleta(fullList, outTodaySet, stats, targetHour);
 
   if (combinedTop10.length >= 3) {
     const t1 = [combinedTop10[0], combinedTop10[1], combinedTop10[2]];
@@ -3249,7 +3415,7 @@ function copiarTexto(txt) {
 }
 
 // ============================================================
-// PESTAÑA MANUAL & TRIPLETA (TOP 10 DE 10 SORTEOS + SINERGIA POR PUESTO)
+// PESTAÑA MANUAL & TRIPLETA (TOP 10 DE 10 SORTEOS + SESIONES)
 // ============================================================
 function getBestHourForAnimal(list, animalName) {
   const hourCounts = {};
@@ -3465,19 +3631,31 @@ function copyBuilderTripleta() {
 }
 
 function renderManualBuilderTab() {
-  const list = getLottoData();
+  const fullList = getLottoData();
+  const sessionVal = getSelectedSessionDays();
+  const list = getSessionFilteredList(fullList, sessionVal);
+
   const badge = document.getElementById("builderLottoBadge");
+  const mapBadge = document.getElementById("allMapCountBadge");
+  const shiftMini = document.getElementById("sessionShiftMini");
   const tableBox = document.getElementById("builderTripletaTable");
   const top5Box = document.getElementById("top5StrengthContainer");
   const mapBox = document.getElementById("allAnimals11Map");
   const ctxNote = document.getElementById("builderDayContextNote");
   if (!tableBox || !mapBox) return;
 
-  const activeISO = getActiveJourneyDate(list);
-  const todayDraws = list.filter(r => r.fecha === activeISO);
+  const activeISO = getActiveJourneyDate(fullList);
+  const todayDraws = fullList.filter(r => r.fecha === activeISO);
   const outTodaySet = new Set(todayDraws.map(r => r.animal));
 
-  if (badge) badge.textContent = `${LOTTO_CONFIG[currentLotto].label} • ${list.length} sor.`;
+  const sesTag = sessionVal === "all" ? "Todo el historial" : `Últimos ${sessionVal}d`;
+  if (badge) badge.textContent = `${LOTTO_CONFIG[currentLotto].label} • ${sesTag} (${list.length} sor.)`;
+  if (mapBadge) mapBadge.textContent = `${sesTag} • Top 10`;
+
+  const shiftInfo = analyzeSessionLogicShift(fullList);
+  if (shiftMini) {
+    shiftMini.textContent = shiftInfo.shortText;
+  }
 
   populateBuilderSelects();
   const chosen = getSelectedBuilderTripleta();
@@ -3541,11 +3719,11 @@ function renderManualBuilderTab() {
     if (todayDraws.length > 0) {
       const todayNames = Array.from(new Set(todayDraws.map(r => r.animal))).join(", ");
       ctxNote.innerHTML =
-        `Salidos hoy (${todayDraws.length}): <b>${todayNames}</b>. ` +
-        `En <b style="color:var(--red);">rojo</b> los de mayor coincidencia en el Top 10 (10 sorteos) de lo salido hoy.`;
+        `Sesión: <b>${sesTag}</b> • Salidos hoy (${todayDraws.length}): <b>${todayNames}</b>. ` +
+        `En <b style="color:var(--red);">rojo</b> los de mayor coincidencia en el Top 10 (10 sorteos).`;
     } else {
       ctxNote.innerHTML =
-        `Sin sorteos cargados hoy (${formatDateDisplay(activeISO)}). Carga resultados del día para resaltar en <b style="color:var(--red);">rojo</b> los de mayor afinidad en 10 sorteos.`;
+        `Sesión: <b>${sesTag}</b> • Sin sorteos cargados hoy (${formatDateDisplay(activeISO)}).`;
     }
   }
 
