@@ -709,7 +709,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.8</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.5.9</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -763,6 +763,7 @@
       </div>
 
       <div id="redDayBanner" class="red-day-banner" style="display:none;"></div>
+      <div id="redForecastCard" class="streak3-box" style="display:none;"></div>
 
       <div class="league-note" id="dayPatternBanner">
         Leyendo comportamiento de la jornada...
@@ -1393,7 +1394,6 @@ function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
   const todayDraws = activeDayObj ? activeDayObj.draws : [];
   const todayAnimals = Array.from(new Set(todayDraws.map(r => r.animal)));
 
-  // 1) Coincidencias el mismo día (sin importar hora) dentro de ESTA lotería
   const sameDayMatches = [];
   const nextAfterSameDaySet = {};
 
@@ -1440,7 +1440,6 @@ function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
     .slice(0, 5)
     .map(([name, cnt]) => ({ name, cnt }));
 
-  // 2) Detección de Día de Rojos SOLO en esta lotería
   const redTodayDraws = todayDraws.filter(r => isRedAnimal(r.animal));
   const redCountToday = redTodayDraws.length;
   const redPctToday = todayDraws.length > 0 ? Math.round((redCountToday / todayDraws.length) * 100) : 0;
@@ -1453,7 +1452,6 @@ function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
 
   const isRedDay = redCountToday >= 2;
 
-  // Buscar últimas 3 rojas consecutivas en la jornada actual
   const lastThreeReds = [];
   for (let i = todayDraws.length - 1; i >= 0 && lastThreeReds.length < 3; i--) {
     if (isRedAnimal(todayDraws[i].animal)) {
@@ -1464,7 +1462,6 @@ function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
   }
   const hasThreeConsecutiveRedsToday = lastThreeReds.length >= 3;
 
-  // Buscar en el historial de ESTA lotería cuándo salieron 3 rojos seguidos
   const threeRedCases = [];
   const nextAfterThreeRedsCounts = {};
   const nextRedAfterThreeRedsCounts = {};
@@ -1512,7 +1509,6 @@ function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
     .slice(0, 6)
     .map(([name, cnt]) => ({ name, cnt }));
 
-  // Qué rojo tiene más posibilidad: combina sucesor rojo tras 3 rojos + frecuencia/retraso del grupo rojo en esta lotería
   const totalDraws = Math.max(list.length, 1);
   const redCandidates = Array.from(RED_ANIMALS_SET).map(rName => {
     const aObj = findAnimalByName(rName) || { num: "", name: rName, emoji: "" };
@@ -1544,7 +1540,6 @@ function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
     relPct: Math.min(92, Math.max(22, Math.round((rc.score / maxRedScore) * 88)))
   }));
 
-  // También calcular sucesores generales tras secuencia roja en esta lotería
   const afterRedNextCounts = {};
   days.forEach(dayEntry => {
     const drs = dayEntry.draws;
@@ -1588,6 +1583,52 @@ function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
   };
 }
 
+function renderRedForecastBox(info, outTodaySet) {
+  const box = document.getElementById("redForecastCard");
+  if (!box) return;
+
+  if (!info.isRedDay && !info.hasThreeConsecutiveRedsToday) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+
+  const nextPool = (info.hasThreeConsecutiveRedsToday && info.nextAfterThreeRedsRanked.length > 0)
+    ? info.nextAfterThreeRedsRanked
+    : info.afterRedRanked;
+
+  const availableNext = nextPool.filter(x => !outTodaySet.has(x.name)).slice(0, 4);
+  const availableReds = info.topRedPossibilities.filter(x => !outTodaySet.has(x.name)).slice(0, 4);
+
+  const nextHtml = availableNext.length > 0
+    ? availableNext.map(x => {
+        const aObj = findAnimalByName(x.name) || { num: "", emoji: "" };
+        return `<span class="badge-purple" style="margin:2px 3px 0 0;display:inline-block;">${aObj.num} ${aObj.emoji} ${x.name} (${x.cnt}x)</span>`;
+      }).join("")
+    : `<span class="seq-sub">Sin sucesores registrados aún en ${info.lottoLabel}.</span>`;
+
+  const redHtml = availableReds.length > 0
+    ? availableReds.map(r =>
+        `<span class="badge-red" style="margin:2px 3px 0 0;display:inline-block;">${r.num} ${r.emoji} ${r.name} • <b>${r.relPct}%</b></span>`
+      ).join("")
+    : `<span class="seq-sub">Sin rojos pendientes.</span>`;
+
+  box.style.display = "block";
+  box.innerHTML = `
+    <div class="streak3-title">
+      🔴 Señal Roja Exclusiva • ${info.lottoLabel}${info.hasThreeConsecutiveRedsToday ? " (Tras 3 Rojos Seguidos)" : " (Día de Rojos)"}
+    </div>
+    <div style="margin-bottom:6px;">
+      <div class="seq-sub"><b>Qué puede venir después (en ${info.lottoLabel}):</b></div>
+      <div style="margin-top:2px;">${nextHtml}</div>
+    </div>
+    <div>
+      <div class="seq-sub"><b>Rojos con mayor posibilidad ahora (en ${info.lottoLabel}):</b></div>
+      <div style="margin-top:2px;">${redHtml}</div>
+    </div>
+  `;
+}
+
 function renderSameDayAndRedSection() {
   const sameBox = document.getElementById("sameDayMatchesBox");
   const redBox = document.getElementById("redDaySequenceBox");
@@ -1623,7 +1664,6 @@ function renderSameDayAndRedSection() {
     }
   }
 
-  // Bloque 1: Mismo día (cualquier hora) en esta lotería
   if (info.todayAnimals.length < 2) {
     sameBox.innerHTML = `
       <div class="seq-summary">
@@ -1658,7 +1698,6 @@ function renderSameDayAndRedSection() {
     `;
   }
 
-  // Bloque 2: Día de rojos + Racha de 3 rojos seguidos en ESTA lotería
   const todayRedNames = info.redTodayDraws.map(r => `${r.animal} (${formatHour(r.hora)})`).join(", ");
   const statusText = info.isRedDay
     ? `🔴 <b>SÍ ES DÍA DE ROJOS EN ${info.lottoLabel.toUpperCase()}</b> (${info.redCountToday}/${info.todayDraws.length} sorteos • ${info.redPctToday}%)${todayRedNames ? ` → <b>${todayRedNames}</b>` : ""}`
@@ -3005,6 +3044,7 @@ function renderPronostico() {
     lastBox.textContent = "Sin datos cargados";
     outWrap.style.display = "none";
     document.getElementById("redDayBanner").style.display = "none";
+    document.getElementById("redForecastCard").style.display = "none";
     renderDayPattern([], computeStats([]), activeISO, new Set());
     top10El.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;">Carga resultados en la pestaña "Cargar / JSON" para generar pronósticos.</div>`;
     tripEl.innerHTML = "";
@@ -3040,6 +3080,8 @@ function renderPronostico() {
   renderDayPattern(list, stats, activeISO, outTodaySet);
 
   const dayPatternInfo = analyzeSameDayAndRedPattern(list, activeISO, currentLotto);
+  renderRedForecastBox(dayPatternInfo, outTodaySet);
+
   const redNextBoostMap = {};
   if (dayPatternInfo.isRedDay || dayPatternInfo.hasThreeConsecutiveRedsToday) {
     const sourceRanked = dayPatternInfo.hasThreeConsecutiveRedsToday && dayPatternInfo.nextAfterThreeRedsRanked.length > 0
