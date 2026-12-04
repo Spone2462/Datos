@@ -217,6 +217,52 @@
   }
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 
+  /* Cajas extra en Armador de Tripleta */
+  .pair-insight-box {
+    margin-top: 9px;
+    background: rgba(167, 139, 250, 0.08);
+    border: 1px solid rgba(167, 139, 250, 0.38);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 0.75rem;
+  }
+  .pair-insight-title {
+    font-weight: 800;
+    color: var(--purple);
+    margin-bottom: 4px;
+    font-size: 0.76rem;
+  }
+  .triple-day-box {
+    margin-top: 9px;
+    background: rgba(0, 230, 118, 0.06);
+    border: 1px solid rgba(0, 230, 118, 0.32);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 0.75rem;
+  }
+  .triple-day-title {
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 4px;
+    font-size: 0.76rem;
+  }
+  .chip-mini-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .chip-mini {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .chip-mini b { color: var(--amber); }
+
   /* Auditoría y Conflictos */
   .audit-box {
     margin-top: 10px;
@@ -719,7 +765,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.6.1</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.6.2</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -833,7 +879,7 @@
         <span class="sub" id="builderLottoBadge">Lotto Activo</span>
       </div>
 
-      <div class="grid-3" style="margin-bottom:10px;">
+      <div class="grid-3" style="margin-bottom:8px;">
         <div>
           <label>Animal #1:</label>
           <select id="bTrip1" onchange="renderManualBuilderTab()"></select>
@@ -848,7 +894,13 @@
         </div>
       </div>
 
-      <div id="builderTripletaTable"></div>
+      <!-- Lectura al elegir 2 animales (#1 y #2) -->
+      <div id="pairTwoInsightBox"></div>
+
+      <div id="builderTripletaTable" style="margin-top:9px;"></div>
+
+      <!-- Lectura de la tripleta completa en el mismo día + otros que salen -->
+      <div id="tripleDayInsightBox"></div>
 
       <div class="btn-row">
         <button class="btn btn-green-sm" onclick="saveBuilderTripleta()">💾 Guardar en Seguimiento</button>
@@ -3403,7 +3455,7 @@ function copiarTexto(txt) {
 }
 
 // ============================================================
-// PESTAÑA MANUAL & TRIPLETA (TOP 10 DE 10 SORTEOS + SESIONES)
+// PESTAÑA MANUAL & TRIPLETA (2 ANIMALES -> QUÉ SALE MÁS / 3 ANIMALES -> DÍAS Y OTROS)
 // ============================================================
 function getBestHourForAnimal(list, animalName) {
   const hourCounts = {};
@@ -3430,6 +3482,209 @@ function getNext10TopForAnimal(list, triggerName, limit = WINDOW_SPAN) {
     triggers: res.triggers,
     items: res.ranked.slice(0, limit)
   };
+}
+
+function analyzePairSameDayFollowers(list, nameA, nameB) {
+  const days = groupDrawsByDate(list);
+  const pairDays = [];
+  const afterCounts = {};
+  const sameDayCompanions = {};
+
+  days.forEach(dayObj => {
+    const drs = dayObj.draws;
+    const idxA = drs.findIndex(d => d.animal === nameA);
+    const idxB = drs.findIndex(d => d.animal === nameB);
+    if (idxA === -1 || idxB === -1) return;
+
+    pairDays.push(dayObj.fecha);
+    const lastPairIdx = Math.max(idxA, idxB);
+
+    // Otros animales en el mismo día (después de salir ambos o en esa jornada)
+    for (let k = 0; k < drs.length; k++) {
+      const ani = drs[k].animal;
+      if (ani === nameA || ani === nameB) continue;
+      sameDayCompanions[ani] = (sameDayCompanions[ani] || 0) + 1;
+      if (k > lastPairIdx) {
+        afterCounts[ani] = (afterCounts[ani] || 0) + 1;
+      }
+    }
+  });
+
+  const afterRanked = Object.entries(afterCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, cnt]) => ({ name, cnt }));
+
+  const companionsRanked = Object.entries(sameDayCompanions)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, cnt]) => ({ name, cnt }));
+
+  return {
+    pairDaysCount: pairDays.length,
+    recentDates: pairDays.slice(-4).reverse(),
+    afterRanked,
+    companionsRanked
+  };
+}
+
+function analyzeTripleSameDayHistory(list, chosenThree) {
+  const uniqueThree = Array.from(new Set(chosenThree));
+  const days = groupDrawsByDate(list);
+  const fullTripleDays = [];
+  const partialTwoPlusDays = [];
+  const othersFreq = {};
+
+  days.forEach(dayObj => {
+    const presentSet = new Set(dayObj.draws.map(d => d.animal));
+    const matched = uniqueThree.filter(nm => presentSet.has(nm));
+
+    if (uniqueThree.length === 3 && matched.length === 3) {
+      fullTripleDays.push(dayObj.fecha);
+      dayObj.draws.forEach(dr => {
+        if (!uniqueThree.includes(dr.animal)) {
+          othersFreq[dr.animal] = (othersFreq[dr.animal] || 0) + 1;
+        }
+      });
+    } else if (matched.length >= 2) {
+      partialTwoPlusDays.push({
+        fecha: dayObj.fecha,
+        matchedCount: matched.length,
+        matchedNames: matched
+      });
+      if (fullTripleDays.length === 0) {
+        dayObj.draws.forEach(dr => {
+          if (!uniqueThree.includes(dr.animal)) {
+            othersFreq[dr.animal] = (othersFreq[dr.animal] || 0) + 1;
+          }
+        });
+      }
+    }
+  });
+
+  const topOthers = Object.entries(othersFreq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([name, cnt]) => ({ name, cnt }));
+
+  return {
+    uniqueCount: uniqueThree.length,
+    fullTripleDaysCount: fullTripleDays.length,
+    recentFullDates: fullTripleDays.slice(-5).reverse(),
+    partialDaysCount: partialTwoPlusDays.length,
+    topOthers,
+    usedPartialFallback: fullTripleDays.length === 0 && partialTwoPlusDays.length > 0
+  };
+}
+
+function renderTwoAnimalAndTripleDayInsights(list, chosen) {
+  const pairBox = document.getElementById("pairTwoInsightBox");
+  const tripleBox = document.getElementById("tripleDayInsightBox");
+  if (!pairBox || !tripleBox) return;
+
+  const a1 = chosen[0];
+  const a2 = chosen[1];
+
+  if (!a1 || !a2 || a1 === a2) {
+    pairBox.innerHTML = `
+      <div class="pair-insight-box">
+        <div class="pair-insight-title">👥 Al elegir 2 animales distintos (#1 y #2):</div>
+        <div style="color:var(--muted);">Selecciona dos animales diferentes en <b>Animal #1</b> y <b>Animal #2</b> para ver cuál sale más cuando coinciden el mismo día.</div>
+      </div>
+    `;
+  } else {
+    const obj1 = findAnimalByName(a1) || { num: "", emoji: "" };
+    const obj2 = findAnimalByName(a2) || { num: "", emoji: "" };
+    const pInfo = analyzePairSameDayFollowers(list, a1, a2);
+
+    if (pInfo.pairDaysCount === 0) {
+      pairBox.innerHTML = `
+        <div class="pair-insight-box">
+          <div class="pair-insight-title">👥 Cuando salen ${obj1.num} ${a1} + ${obj2.num} ${a2} el mismo día:</div>
+          <div style="color:var(--muted);">No coinciden juntos el mismo día en este tramo/sesión (${pInfo.pairDaysCount} día(s)).</div>
+        </div>
+      `;
+    } else {
+      const winnerList = pInfo.afterRanked.length > 0 ? pInfo.afterRanked : pInfo.companionsRanked;
+      const modeLabel = pInfo.afterRanked.length > 0 ? "Más salen después de ambos" : "Más salen ese mismo día";
+      const leader = winnerList[0];
+      const leaderObj = leader ? findAnimalByName(leader.name) : null;
+
+      pairBox.innerHTML = `
+        <div class="pair-insight-box">
+          <div class="pair-insight-title">👥 Cuando salen ${obj1.num} ${a1} + ${obj2.num} ${a2} el mismo día (${pInfo.pairDaysCount} día(s)):</div>
+          <div>
+            ${leader
+              ? `${modeLabel}: <b style="color:var(--accent);">${leaderObj ? leaderObj.num : ""} ${leaderObj ? leaderObj.emoji : ""} ${leader.name}</b> (${leader.cnt}x)`
+              : "Sin otros animales registrados esos días."}
+          </div>
+          ${winnerList.length > 0 ? `
+            <div class="chip-mini-row">
+              ${winnerList.map((w, idx) => {
+                const wObj = findAnimalByName(w.name);
+                return `<span class="chip-mini">${idx === 0 ? "★ " : ""}<b>${wObj ? wObj.num : ""}</b> ${w.name} (${w.cnt}x)</span>`;
+              }).join("")}
+            </div>
+          ` : ""}
+          <div style="font-size:0.68rem;color:var(--muted);margin-top:5px;">
+            Fechas recientes con ambos: <b>${pInfo.recentDates.join(", ")}</b>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  const tInfo = analyzeTripleSameDayHistory(list, chosen);
+  const chosenLabel = chosen.map(nm => {
+    const o = findAnimalByName(nm);
+    return `${o ? o.num : ""} ${nm}`.trim();
+  }).join(" + ");
+
+  if (tInfo.uniqueCount < 3) {
+    tripleBox.innerHTML = `
+      <div class="triple-day-box">
+        <div class="triple-day-title">📆 Historial de la tripleta el mismo día:</div>
+        <div style="color:var(--muted);">Elige 3 animales distintos para ver cuántas veces se han dado juntos en un mismo día.</div>
+      </div>
+    `;
+    return;
+  }
+
+  const othersHtml = tInfo.topOthers.length > 0
+    ? `<div style="margin-top:5px;color:var(--muted);"><b>Otros animales que salen también esos días:</b></div>
+       <div class="chip-mini-row">
+         ${tInfo.topOthers.map(o => {
+           const aObj = findAnimalByName(o.name);
+           return `<span class="chip-mini"><b>${aObj ? aObj.num : ""}</b> ${o.name} (${o.cnt}x)</span>`;
+         }).join("")}
+       </div>`
+    : `<div style="font-size:0.69rem;color:var(--muted);margin-top:4px;">Sin otros animales destacados en esos días.</div>`;
+
+  if (tInfo.fullTripleDaysCount > 0) {
+    tripleBox.innerHTML = `
+      <div class="triple-day-box">
+        <div class="triple-day-title">📆 Tripleta (${chosenLabel}) el mismo día:</div>
+        <div>
+          Se han jugado los 3 el mismo día en <b style="color:var(--accent);">${tInfo.fullTripleDaysCount}</b> fecha(s)
+          ${tInfo.partialDaysCount > 0 ? `<span style="color:var(--muted);font-size:0.7rem;">(${tInfo.partialDaysCount} día(s) extra con 2 de los 3)</span>` : ""}.
+        </div>
+        <div style="font-size:0.69rem;color:var(--muted);margin-top:3px;">
+          Fechas con los 3: <b>${tInfo.recentFullDates.join(", ")}</b>
+        </div>
+        ${othersHtml}
+      </div>
+    `;
+  } else {
+    tripleBox.innerHTML = `
+      <div class="triple-day-box">
+        <div class="triple-day-title">📆 Tripleta (${chosenLabel}) el mismo día:</div>
+        <div>
+          Los 3 juntos el mismo día: <b style="color:var(--amber);">0 veces</b> en este tramo • Coincidencias de 2 de los 3: <b>${tInfo.partialDaysCount}</b> día(s).
+        </div>
+        ${othersHtml}
+      </div>
+    `;
+  }
 }
 
 function computeDayTop10Synergy(list, todayDraws, outTodaySet) {
@@ -3647,6 +3902,8 @@ function renderManualBuilderTab() {
 
   populateBuilderSelects();
   const chosen = getSelectedBuilderTripleta();
+  renderTwoAnimalAndTripleDayInsights(list, chosen);
+
   const stats = computeStats(list);
   const synergyMap = computeDayTop10Synergy(list, todayDraws, outTodaySet);
 
