@@ -719,7 +719,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.6.0</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.6.1</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -1121,13 +1121,13 @@
     <!-- Carga Manual -->
     <div class="card">
       <div class="card-title">
-        <span>✍️ Registro Manual (Al día)</span>
+        <span>✍️ Registro Manual (Al día o atrasado)</span>
         <span class="sub" id="manualLottoTag">Lotto Activo</span>
       </div>
       <div class="grid-3" style="margin-bottom:10px;">
         <div>
-          <label>Fecha:</label>
-          <select id="manFecha"></select>
+          <label>Fecha (cualquier día):</label>
+          <input type="date" id="manFecha">
         </div>
         <div>
           <label>Hora del sorteo:</label>
@@ -1408,21 +1408,10 @@ function analyzeSessionLogicShift(fullList) {
 function syncManualDateToJourney() {
   const el = document.getElementById("manFecha");
   if (!el) return;
-  const list = getLottoData();
-  const activeISO = getActiveJourneyDate(list);
   const todayISO = getLocalTodayISO();
-  const datesSet = new Set([activeISO, todayISO]);
-  list.slice(-30).forEach(r => {
-    if (r.fecha) datesSet.add(r.fecha);
-  });
-
-  const sortedDates = Array.from(datesSet).sort((a, b) => b.localeCompare(a));
-  if (el.tagName === "SELECT") {
-    el.innerHTML = sortedDates.map(d =>
-      `<option value="${d}">${formatDateDisplay(d)}${d === activeISO ? " (Activa)" : ""}</option>`
-    ).join("");
+  if (!el.value || !/^\d{4}-\d{2}-\d{2}$/.test(el.value)) {
+    el.value = todayISO;
   }
-  el.value = activeISO;
 }
 
 function normalizeText(str) {
@@ -2462,8 +2451,8 @@ function agregarManual() {
   const animalName = document.getElementById("manAnimal").value;
   const aniObj = findAnimalByName(animalName);
 
-  if (!fecha || !aniObj) {
-    showToast("Completa fecha y animal");
+  if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !aniObj) {
+    showToast("Selecciona una fecha válida y un animal");
     return;
   }
 
@@ -2477,12 +2466,11 @@ function agregarManual() {
   });
 
   saveDB();
-  syncManualDateToJourney();
   populateHourSelects();
   userPickedSeqAnimal = false;
   syncSeqAnimalToLatestOrigin();
   renderAll();
-  showToast(`✅ Guardado: ${aniObj.num} ${aniObj.name} (${fecha} • ${formatHour(hora)})`);
+  showToast(`✅ Guardado: ${aniObj.num} ${aniObj.name} (${formatDateDisplay(fecha)} • ${formatHour(hora)})`);
 }
 
 function eliminarRegistro(loteria, fecha, hora) {
