@@ -765,7 +765,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.6.2</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V2.6.3</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -913,7 +913,10 @@
     <div class="card">
       <div class="card-title">
         <span>🏆 Top 5 de Mayor Fuerza</span>
-        <span class="sub" id="top5StrengthBadge">Top 10 (10 sorteos) + sinergia</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="sub" id="top5StrengthBadge">Dinámico por sesión/día</span>
+          <button type="button" class="btn btn-dark" style="padding:3px 8px;font-size:0.68rem;" onclick="rotateTop5Pool()">🔄 Rotar</button>
+        </div>
       </div>
       <div id="top5StrengthContainer"></div>
     </div>
@@ -1316,6 +1319,7 @@ let userPickedSeqAnimal = false;
 let lastGeneratedTripletaNames = [];
 let lastConflicts = [];
 let weekBatchesCache = [];
+let top5RotationOffset = 0;
 
 const LOTTO_CONFIG = {
   lotto:    { label: "Lotto Activo",  hours: [8,9,10,11,12,13,14,15,16,17,18,19] },
@@ -1359,10 +1363,17 @@ function syncSessionSelects(sourceId) {
   const src = document.getElementById(sourceId);
   if (!src) return;
   const val = src.value;
+  top5RotationOffset = 0;
   const s1 = document.getElementById("sessionWindowSelect");
   const s2 = document.getElementById("pronSessionSelect");
   if (s1 && s1.value !== val) s1.value = val;
   if (s2 && s2.value !== val) s2.value = val;
+}
+
+function rotateTop5Pool() {
+  top5RotationOffset += 5;
+  renderManualBuilderTab();
+  showToast("Mostrando siguiente grupo del Top de fuerza");
 }
 
 function getSessionFilteredList(list, sessionVal = getSelectedSessionDays()) {
@@ -2322,6 +2333,7 @@ function onSeqConfigChange(originChanged) {
 
 function setLotto(lottoKey) {
   currentLotto = lottoKey;
+  top5RotationOffset = 0;
   document.querySelectorAll(".lotto-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.lotto === lottoKey);
   });
@@ -2477,6 +2489,7 @@ function importarLoteJSON() {
   });
 
   saveDB();
+  top5RotationOffset = 0;
   document.getElementById("jsonInput").value = "";
   syncManualDateToJourney();
   populateHourSelects();
@@ -2518,6 +2531,7 @@ function agregarManual() {
   });
 
   saveDB();
+  top5RotationOffset = 0;
   populateHourSelects();
   userPickedSeqAnimal = false;
   syncSeqAnimalToLatestOrigin();
@@ -3499,7 +3513,6 @@ function analyzePairSameDayFollowers(list, nameA, nameB) {
     pairDays.push(dayObj.fecha);
     const lastPairIdx = Math.max(idxA, idxB);
 
-    // Otros animales en el mismo día (después de salir ambos o en esa jornada)
     for (let k = 0; k < drs.length; k++) {
       const ani = drs[k].animal;
       if (ani === nameA || ani === nameB) continue;
@@ -3697,18 +3710,19 @@ function computeDayTop10Synergy(list, todayDraws, outTodaySet) {
     };
   });
 
-  if (!Array.isArray(todayDraws) || todayDraws.length === 0) {
-    return synergyMap;
-  }
+  const recentBases = (Array.isArray(todayDraws) && todayDraws.length > 0)
+    ? todayDraws.slice(-4).map(d => d.animal)
+    : list.slice(-3).map(d => d.animal);
 
-  const uniqueBases = Array.from(new Set(todayDraws.map(d => d.animal)));
+  const uniqueBases = Array.from(new Set(recentBases));
 
-  uniqueBases.forEach(baseName => {
+  uniqueBases.forEach((baseName, bIdx) => {
+    const recencyWeight = 0.7 + ((bIdx + 1) / uniqueBases.length) * 0.6;
     const top10Obj = getNext10TopForAnimal(list, baseName, WINDOW_SPAN);
     top10Obj.items.forEach(entry => {
       if (outTodaySet.has(entry.name)) return;
       const pos = entry.rankPos;
-      const posPoints = Math.max(0.5, (WINDOW_SPAN + 1 - pos) * 1.5) + (Number(entry.pct) * 0.14);
+      const posPoints = (Math.max(0.5, (WINDOW_SPAN + 1 - pos) * 1.4) + (Number(entry.pct) * 0.12)) * recencyWeight;
 
       const s = synergyMap[entry.name];
       s.points += posPoints;
@@ -3719,10 +3733,7 @@ function computeDayTop10Synergy(list, todayDraws, outTodaySet) {
 
   Object.values(synergyMap).forEach(s => {
     if (s.matches.length >= 2) {
-      s.points += (s.matches.length - 1) * 7.5;
-    }
-    if (s.matches.length >= 3) {
-      s.points += 8;
+      s.points += (s.matches.length - 1) * 6;
     }
   });
 
@@ -3735,22 +3746,22 @@ function computeAnimalStrengthScore(name, list, stats, synergyMap) {
   const bestH = getBestHourForAnimal(list, name);
   const delay = stats.delays[name] || 0;
   const cycle = stats.avgIntervals[name] || 38;
-  const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.0);
+  const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.2);
   const syn = synergyMap[name] || { points: 0, matches: [], bestRank: 99 };
 
-  const individualBase =
-    24 +
-    obsPct * 9.5 +
-    Number(bestH.pct) * 3.2 +
-    cycleRatio * 7.5;
+  // Fórmula dinámica: prioriza atraso relativo al ciclo, sinergia reciente y hora pico
+  const rawStrength =
+    32 +
+    cycleRatio * 18 +
+    syn.points * 1.15 +
+    Number(bestH.pct) * 2.1 +
+    obsPct * 3.2;
 
-  const synBoost = Math.min(34, Math.round(syn.points * 0.85));
-  const strengthPct = Math.min(95, Math.max(25, Math.round(individualBase + synBoost)));
+  const strengthPct = Math.min(93, Math.max(34, Math.round(rawStrength)));
 
   return {
     strengthPct,
-    individualPct: Math.min(82, Math.max(25, Math.round(individualBase))),
-    synBoost,
+    synBoost: Math.round(syn.points),
     synMatches: syn.matches,
     obsPct,
     bestH,
@@ -3883,6 +3894,7 @@ function renderManualBuilderTab() {
   const shiftMini = document.getElementById("sessionShiftMini");
   const tableBox = document.getElementById("builderTripletaTable");
   const top5Box = document.getElementById("top5StrengthContainer");
+  const top5Badge = document.getElementById("top5StrengthBadge");
   const mapBox = document.getElementById("allAnimals11Map");
   const ctxNote = document.getElementById("builderDayContextNote");
   if (!tableBox || !mapBox) return;
@@ -3916,27 +3928,41 @@ function renderManualBuilderTab() {
     if (list.length === 0) {
       top5Box.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para calcular el Top 5 de fuerza.</div>`;
     } else {
-      const top5List = [...ANIMALITOS]
+      const orderedPool = [...ANIMALITOS]
         .filter(a => !outTodaySet.has(a.name))
         .map(a => ({ ...a, info: strengthByAnimal[a.name] }))
-        .sort((a, b) => b.info.strengthPct - a.info.strengthPct)
-        .slice(0, 5);
+        .sort((a, b) => {
+          if (b.info.strengthPct !== a.info.strengthPct) return b.info.strengthPct - a.info.strengthPct;
+          return b.info.delay - a.info.delay;
+        });
+
+      const safeOffset = orderedPool.length > 0 ? (top5RotationOffset % orderedPool.length) : 0;
+      const rotatedPool = safeOffset > 0
+        ? [...orderedPool.slice(safeOffset), ...orderedPool.slice(0, safeOffset)]
+        : orderedPool;
+
+      const top5List = rotatedPool.slice(0, 5);
+      if (top5Badge) {
+        top5Badge.textContent = safeOffset > 0
+          ? `Bloque +${safeOffset} • ${sesTag}`
+          : `${sesTag} • Sin salidos hoy`;
+      }
 
       top5Box.innerHTML = top5List.map((item, idx) => {
         const synTxt = item.info.synMatches.length > 0
-          ? ` • Top10: ${item.info.synMatches.map(m => `#${m.rankPos} ${m.baseName}`).join(", ")}`
+          ? ` • Top10: ${item.info.synMatches.slice(0, 3).map(m => `#${m.rankPos} ${m.baseName}`).join(", ")}`
           : "";
         return `
-          <div class="pred-item ${idx === 0 ? "rank-1" : ""}" style="margin-bottom:7px;">
+          <div class="pred-item ${idx === 0 && safeOffset === 0 ? "rank-1" : ""}" style="margin-bottom:7px;">
             <div class="pred-left">
-              <div class="pred-rank">${idx + 1}</div>
+              <div class="pred-rank">${safeOffset + idx + 1}</div>
               <div>
                 <div>
                   <span class="pred-num">${item.num}</span>
                   <span class="pred-name">${item.emoji} ${item.name}</span>
                 </div>
                 <div class="pred-meta">
-                  Hora pico: ${item.info.bestH.label} (${item.info.bestH.pct}%) • Sal: ${item.info.totalHits}x${synTxt}
+                  Hora pico: ${item.info.bestH.label} (${item.info.bestH.pct}%) • Atr: ${item.info.delay} sor.${synTxt}
                 </div>
               </div>
             </div>
@@ -3975,7 +4001,7 @@ function renderManualBuilderTab() {
   let baseSum = 0;
   const rowsHtml = chosen.map(name => {
     const a = findAnimalByName(name) || { num: "?", name, emoji: "" };
-    const info = strengthByAnimal[name] || { strengthPct: 25, obsPct: 0, bestH: { label: "--", hits: 0, pct: "0.0" }, totalHits: 0 };
+    const info = strengthByAnimal[name] || { strengthPct: 34, obsPct: 0, bestH: { label: "--", hits: 0, pct: "0.0" }, totalHits: 0 };
     baseSum += info.strengthPct;
 
     return `
