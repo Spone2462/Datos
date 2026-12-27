@@ -488,6 +488,22 @@
   }
   .cross-pick .pred-score { color: var(--blue); }
 
+  /* Motor Global Fusionado V3 */
+  .global-fusion-box {
+    margin-top: 10px;
+    background: rgba(56, 189, 248, 0.07);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.75rem;
+  }
+  .global-fusion-title {
+    font-weight: 800;
+    color: var(--blue);
+    margin-bottom: 6px;
+    font-size: 0.78rem;
+  }
+
   /* Tripletas y Tripleta Guardada */
   .tripleta-card {
     background: var(--card2);
@@ -765,7 +781,7 @@
 
 <header>
   <div class="top-row">
-    <div class="brand">🎯 ANIMALITOS PRO <span>V2.6.3</span></div>
+    <div class="brand">🎯 ANIMALITOS PRO <span>V3.0</span></div>
     <div class="counter-pill">Registros: <b id="totalCount">0</b></div>
   </div>
   <div class="lotto-tabs">
@@ -841,6 +857,30 @@
       </div>
 
       <div class="top10-list" id="top10Container"></div>
+
+      <div class="global-fusion-box">
+        <div class="global-fusion-title">⚡ Motor Global (Yuntas, Espejos, Ratio & 5–6 PM)</div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div>
+            <label>Repetidores del mismo día:</label>
+            <select id="globalRepeatMode" onchange="renderPronostico()">
+              <option value="smart" selected>Inteligente (sube en 5–6 PM)</option>
+              <option value="allow">Permitir libre</option>
+              <option value="block">Bloquear (como antes)</option>
+            </select>
+          </div>
+          <div>
+            <label>Grupo rápido ("Después de estos"):</label>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-dark" style="padding:7px 9px;font-size:0.72rem;" onclick="presetGrupoV3()">Ejemplo (6)</button>
+              <button type="button" class="btn btn-dark" style="padding:7px 9px;font-size:0.72rem;" onclick="syncGrupoHoyV3()">Hoy</button>
+            </div>
+          </div>
+        </div>
+        <div id="grupoChipsV3" style="display:flex;flex-wrap:wrap;gap:4px;max-height:84px;overflow-y:auto;margin-bottom:8px;"></div>
+        <div id="grupoTop5V3"></div>
+        <div id="eveningRepeatV3" style="margin-top:8px;"></div>
+      </div>
     </div>
 
     <!-- TRIPLETA GUARDADA Y SEGUIMIENTO EN VIVO -->
@@ -894,12 +934,8 @@
         </div>
       </div>
 
-      <!-- Lectura al elegir 2 animales (#1 y #2) -->
       <div id="pairTwoInsightBox"></div>
-
       <div id="builderTripletaTable" style="margin-top:9px;"></div>
-
-      <!-- Lectura de la tripleta completa en el mismo día + otros que salen -->
       <div id="tripleDayInsightBox"></div>
 
       <div class="btn-row">
@@ -909,7 +945,6 @@
       </div>
     </div>
 
-    <!-- TOP 5 DE MAYOR FUERZA -->
     <div class="card">
       <div class="card-title">
         <span>🏆 Top 5 de Mayor Fuerza</span>
@@ -972,33 +1007,15 @@
       </div>
 
       <div class="stat-boxes">
-        <div class="s-box">
-          <div class="v" id="stTotal">0</div>
-          <div class="l">Salidas Totales</div>
-        </div>
-        <div class="s-box">
-          <div class="v" id="stDelay" style="color:var(--amber)">0</div>
-          <div class="l">Sorteos sin salir</div>
-        </div>
-        <div class="s-box">
-          <div class="v" id="stLast" style="font-size:0.76rem;color:var(--blue);padding-top:3px;">--</div>
-          <div class="l">Última salida</div>
-        </div>
+        <div class="s-box"><div class="v" id="stTotal">0</div><div class="l">Salidas Totales</div></div>
+        <div class="s-box"><div class="v" id="stDelay" style="color:var(--amber)">0</div><div class="l">Sorteos sin salir</div></div>
+        <div class="s-box"><div class="v" id="stLast" style="font-size:0.76rem;color:var(--blue);padding-top:3px;">--</div><div class="l">Última salida</div></div>
       </div>
 
       <div class="prob-banner">
-        <div>
-          <div class="prob-val" id="probObserved">0.00%</div>
-          <div class="prob-lbl">Prob. Observada (Base)</div>
-        </div>
-        <div>
-          <div class="prob-val" id="probTheoretical" style="color:var(--blue);">2.63%</div>
-          <div class="prob-lbl">Prob. Teórica (1/38)</div>
-        </div>
-        <div>
-          <div class="prob-val" id="probHourRate" style="color:var(--accent);">0.0%</div>
-          <div class="prob-lbl" id="probHourLbl">Acierto en la hora</div>
-        </div>
+        <div><div class="prob-val" id="probObserved">0.00%</div><div class="prob-lbl">Prob. Observada (Base)</div></div>
+        <div><div class="prob-val" id="probTheoretical" style="color:var(--blue);">2.63%</div><div class="prob-lbl">Prob. Teórica (1/38)</div></div>
+        <div><div class="prob-val" id="probHourRate" style="color:var(--accent);">0.0%</div><div class="prob-lbl" id="probHourLbl">Acierto en la hora</div></div>
       </div>
 
       <div class="chart-wrap">
@@ -1018,7 +1035,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 4: SECUENCIAS CRUZADAS + SECUENCIA INTERNA + MISMO DÍA + DÍA DE ROJOS SEPARADO -->
+  <!-- SECCIÓN 4: SECUENCIAS CRUZADAS -->
   <div id="sec-secuencias" class="section">
     <div class="card">
       <div class="card-title">
@@ -1026,9 +1043,7 @@
         <span class="sub">Cruzada + Interna</span>
       </div>
 
-      <div class="auto-alert" id="autoTriggerBox">
-        Cargando lectura automática del último resultado...
-      </div>
+      <div class="auto-alert" id="autoTriggerBox">Cargando lectura automática del último resultado...</div>
 
       <div class="grid-2" style="margin-bottom:8px;">
         <div>
@@ -1069,24 +1084,15 @@
           <label>Hora del disparador:</label>
           <select id="seqHourFilter" onchange="onSeqConfigChange(false)">
             <option value="all">Todas las horas</option>
-            <option value="8">8:00 AM</option>
-            <option value="9">9:00 AM</option>
-            <option value="10">10:00 AM</option>
-            <option value="11">11:00 AM</option>
-            <option value="12">12:00 PM</option>
-            <option value="13">1:00 PM</option>
-            <option value="14">2:00 PM</option>
-            <option value="15">3:00 PM</option>
-            <option value="16">4:00 PM</option>
-            <option value="17">5:00 PM</option>
-            <option value="18">6:00 PM</option>
-            <option value="19">7:00 PM</option>
+            <option value="8">8:00 AM</option><option value="9">9:00 AM</option><option value="10">10:00 AM</option>
+            <option value="11">11:00 AM</option><option value="12">12:00 PM</option><option value="13">1:00 PM</option>
+            <option value="14">2:00 PM</option><option value="15">3:00 PM</option><option value="16">4:00 PM</option>
+            <option value="17">5:00 PM</option><option value="18">6:00 PM</option><option value="19">7:00 PM</option>
           </select>
         </div>
       </div>
     </div>
 
-    <!-- SEÑAL INDEPENDIENTE POR LOTERÍA: MISMO DÍA & DÍA DE ROJOS & 3 ROJOS SEGUIDOS -->
     <div class="card">
       <div class="card-title">
         <span>📆 Señal Propia de la Lotería: Mismo Día, Rojos y 3 Seguidos</span>
@@ -1096,19 +1102,15 @@
       <div id="redDaySequenceBox"></div>
     </div>
 
-    <!-- AVISOS DE CAMBIOS, SALTOS Y PATRONES DIARIOS -->
     <div class="card">
       <div class="card-title">
         <span>🚨 Avisos de Cambios, Saltos y Patrones Diarios</span>
         <span class="sub" id="deepPatternsBadge">Escaneando base</span>
       </div>
       <div id="deepPatternsAlert" class="auto-alert" style="display:none;"></div>
-      <div id="deepPatternsBody" style="font-size:0.78rem;color:var(--muted);">
-        Analizando cambios de sucesor, saltos de casillas y combinaciones del día...
-      </div>
+      <div id="deepPatternsBody" style="font-size:0.78rem;color:var(--muted);"></div>
     </div>
 
-    <!-- BLOQUE A: SECUENCIA CRUZADA ENTRE LOTERÍAS -->
     <div class="card">
       <div class="card-title">
         <span>🔀 1. Secuencia Cruzada (Otra Lotería → Destino)</span>
@@ -1118,7 +1120,6 @@
       <div id="seqResults"></div>
     </div>
 
-    <!-- BLOQUE B: SECUENCIA INTERNA EN LA MISMA LOTERÍA -->
     <div class="card">
       <div class="card-title">
         <span>🔁 2. Secuencia Interna (Misma Lotería Destino)</span>
@@ -1129,92 +1130,47 @@
     </div>
 
     <div class="grid-2">
-      <div class="card">
-        <div class="card-title"><span>🔥 Más Salidos</span></div>
-        <div id="hotList"></div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>❄️ Más Atrasados</span></div>
-        <div id="coldList"></div>
-      </div>
+      <div class="card"><div class="card-title"><span>🔥 Más Salidos</span></div><div id="hotList"></div></div>
+      <div class="card"><div class="card-title"><span>❄️ Más Atrasados</span></div><div id="coldList"></div></div>
     </div>
   </div>
 
   <!-- SECCIÓN 5: CARGAR / JSON / MANUAL -->
   <div id="sec-cargar" class="section">
-    <!-- Carga masiva JSON -->
     <div class="card">
-      <div class="card-title">
-        <span>⚡ Carga Masiva por JSON</span>
-        <span class="sub">Une iguales y avisa distintos</span>
-      </div>
-      <label>Pega aquí el bloque JSON (los números se asignan automáticamente según la tabla oficial):</label>
-      <textarea id="jsonInput" placeholder='[{"loteria":"lotto","fecha":"2026-02-02","hora":8,"numero":"28","animal":"Zamuro"}, ...]'></textarea>
-      <div class="btn-row">
-        <button class="btn btn-primary" onclick="importarLoteJSON()">➕ Agregar y limpiar caja</button>
-      </div>
-      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">
-        * Une automáticamente duplicados exactos (misma lotería + fecha + hora + mismo animal) y te avisa si hay animales distintos en el mismo horario para corregirlos.
-      </div>
+      <div class="card-title"><span>⚡ Carga Masiva por JSON</span><span class="sub">Une iguales y avisa distintos</span></div>
+      <label>Pega aquí el bloque JSON:</label>
+      <textarea id="jsonInput" placeholder='[{"loteria":"lotto","fecha":"2026-02-02","hora":8,"numero":"28","animal":"Zamuro"}]'></textarea>
+      <div class="btn-row"><button class="btn btn-primary" onclick="importarLoteJSON()">➕ Agregar y limpiar caja</button></div>
     </div>
 
-    <!-- Auditoría de Duplicados y Conflictos -->
     <div class="card">
-      <div class="card-title">
-        <span>🛡️ Detector de Duplicados y Conflictos</span>
-        <span class="sub" id="auditStatusSub">Listo para revisar</span>
-      </div>
-      <div style="font-size:0.74rem;color:var(--muted);">
-        Une registros repetidos iguales en el mismo horario y muestra los casos donde existan <b>2 animales distintos</b> en la misma lotería, fecha y hora.
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-amber" onclick="auditarBaseDeDatos(true)">🔍 Auditar duplicados y conflictos</button>
-      </div>
+      <div class="card-title"><span>🛡️ Detector de Duplicados y Conflictos</span><span class="sub" id="auditStatusSub">Listo para revisar</span></div>
+      <div class="btn-row"><button class="btn btn-amber" onclick="auditarBaseDeDatos(true)">🔍 Auditar duplicados y conflictos</button></div>
       <div id="auditResultBox"></div>
     </div>
 
-    <!-- Carga Manual -->
     <div class="card">
-      <div class="card-title">
-        <span>✍️ Registro Manual (Al día o atrasado)</span>
-        <span class="sub" id="manualLottoTag">Lotto Activo</span>
-      </div>
+      <div class="card-title"><span>✍️ Registro Manual</span><span class="sub" id="manualLottoTag">Lotto Activo</span></div>
       <div class="grid-3" style="margin-bottom:10px;">
-        <div>
-          <label>Fecha (cualquier día):</label>
-          <input type="date" id="manFecha">
-        </div>
-        <div>
-          <label>Hora del sorteo:</label>
-          <select id="manHora"></select>
-        </div>
-        <div>
-          <label>Animalito:</label>
-          <select id="manAnimal"></select>
-        </div>
+        <div><label>Fecha:</label><input type="date" id="manFecha"></div>
+        <div><label>Hora:</label><select id="manHora"></select></div>
+        <div><label>Animalito:</label><select id="manAnimal"></select></div>
       </div>
       <button class="btn btn-blue" style="width:100%;" onclick="agregarManual()">Guardar Resultado Manual</button>
     </div>
 
-    <!-- Respaldo y Mantenimiento -->
     <div class="card">
       <div class="card-title"><span>💾 Respaldo y Limpieza</span></div>
       <div class="btn-row">
         <button class="btn btn-dark" onclick="exportarRespaldo()">⬇️ Descargar Respaldo (.json)</button>
-        <label class="btn btn-dark" style="margin:0;cursor:pointer;">
-          ⬆️ Restaurar Archivo (.json)
-          <input type="file" accept=".json" style="display:none;" onchange="restaurarArchivo(event)">
-        </label>
+        <label class="btn btn-dark" style="margin:0;cursor:pointer;">⬆️ Restaurar Archivo (.json)<input type="file" accept=".json" style="display:none;" onchange="restaurarArchivo(event)"></label>
         <button class="btn btn-danger" onclick="borrarTodo()">🗑️ Borrar Base de Datos</button>
       </div>
     </div>
 
-    <!-- EXPLORADOR SEMANAL POR LOTES (HORAS x DÍAS) -->
     <div class="card">
-      <div class="card-title">
-        <span>📅 Explorador por Semanas (Horas × Días)</span>
-        <span class="sub" id="weekRangeBadge">0 semanas</span>
-      </div>
+      <div class="card-title"><span>📅 Explorador por Semanas (Horas × Días)</span><span class="sub" id="weekRangeBadge">0 semanas</span></div>
       <div class="week-toolbar">
         <button class="btn btn-dark" style="padding:7px 10px;" onclick="shiftWeek(-1)">◀</button>
         <select id="weekBatchSelect" onchange="renderWeeklyMatrix()"></select>
@@ -1223,23 +1179,11 @@
       <div id="weekMatrixContainer"></div>
     </div>
 
-    <!-- Últimos 25 registros -->
     <div class="card">
-      <div class="card-title">
-        <span>🕒 Últimos 25 Registros</span>
-        <span class="sub" id="histSub">Ordenados por fecha/hora</span>
-      </div>
+      <div class="card-title"><span>🕒 Últimos 25 Registros</span><span class="sub" id="histSub">Ordenados por fecha/hora</span></div>
       <div style="overflow-x:auto;">
         <table class="hist-table">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Hora</th>
-              <th>N°</th>
-              <th>Animal</th>
-              <th></th>
-            </tr>
-          </thead>
+          <thead><tr><th>Fecha</th><th>Hora</th><th>N°</th><th>Animal</th><th></th></tr></thead>
           <tbody id="histBody"></tbody>
         </table>
       </div>
@@ -1251,3276 +1195,367 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// ============================================================
-// TABLA OFICIAL BLINDADA (0, 00, 1..36) Y GRUPO ROJO
-// ============================================================
 const ANIMALITOS = [
-  { num: "0",  name: "Delfin",   emoji: "🐬" },
-  { num: "00", name: "Ballena",  emoji: "🐋" },
-  { num: "01", name: "Carnero",  emoji: "🐏" },
-  { num: "02", name: "Toro",     emoji: "🐂" },
-  { num: "03", name: "Ciempies", emoji: "🐛" },
-  { num: "04", name: "Alacran",  emoji: "🦂" },
-  { num: "05", name: "Leon",     emoji: "🦁" },
-  { num: "06", name: "Rana",     emoji: "🐸" },
-  { num: "07", name: "Perico",   emoji: "🦜" },
-  { num: "08", name: "Raton",    emoji: "🐭" },
-  { num: "09", name: "Aguila",   emoji: "🦅" },
-  { num: "10", name: "Tigre",    emoji: "🐯" },
-  { num: "11", name: "Gato",     emoji: "🐱" },
-  { num: "12", name: "Caballo",  emoji: "🐴" },
-  { num: "13", name: "Mono",     emoji: "🐒" },
-  { num: "14", name: "Paloma",   emoji: "🕊️" },
-  { num: "15", name: "Zorro",    emoji: "🦊" },
-  { num: "16", name: "Oso",      emoji: "🐻" },
-  { num: "17", name: "Pavo",     emoji: "🦃" },
-  { num: "18", name: "Burro",    emoji: "🫏" },
-  { num: "19", name: "Chivo",    emoji: "🐐" },
-  { num: "20", name: "Cochino",  emoji: "🐷" },
-  { num: "21", name: "Gallo",    emoji: "🐓" },
-  { num: "22", name: "Camello",  emoji: "🐪" },
-  { num: "23", name: "Cebra",    emoji: "🦓" },
-  { num: "24", name: "Iguana",   emoji: "🦎" },
-  { num: "25", name: "Gallina",  emoji: "🐔" },
-  { num: "26", name: "Vaca",     emoji: "🐄" },
-  { num: "27", name: "Perro",    emoji: "🐶" },
-  { num: "28", name: "Zamuro",   emoji: "🦅" },
-  { num: "29", name: "Elefante", emoji: "🐘" },
-  { num: "30", name: "Caiman",   emoji: "🐊" },
-  { num: "31", name: "Lapa",     emoji: "🦫" },
-  { num: "32", name: "Ardilla",  emoji: "🐿️" },
-  { num: "33", name: "Pescado",  emoji: "🐟" },
-  { num: "34", name: "Venado",   emoji: "🦌" },
-  { num: "35", name: "Jirafa",   emoji: "🦒" },
-  { num: "36", name: "Culebra",  emoji: "🐍" }
+  { num: "0",  name: "Delfin",   emoji: "🐬" }, { num: "00", name: "Ballena",  emoji: "🐋" },
+  { num: "01", name: "Carnero",  emoji: "🐏" }, { num: "02", name: "Toro",     emoji: "🐂" },
+  { num: "03", name: "Ciempies", emoji: "🐛" }, { num: "04", name: "Alacran",  emoji: "🦂" },
+  { num: "05", name: "Leon",     emoji: "🦁" }, { num: "06", name: "Rana",     emoji: "🐸" },
+  { num: "07", name: "Perico",   emoji: "🦜" }, { num: "08", name: "Raton",    emoji: "🐭" },
+  { num: "09", name: "Aguila",   emoji: "🦅" }, { num: "10", name: "Tigre",    emoji: "🐯" },
+  { num: "11", name: "Gato",     emoji: "🐱" }, { num: "12", name: "Caballo",  emoji: "🐴" },
+  { num: "13", name: "Mono",     emoji: "🐒" }, { num: "14", name: "Paloma",   emoji: "🕊️" },
+  { num: "15", name: "Zorro",    emoji: "🦊" }, { num: "16", name: "Oso",      emoji: "🐻" },
+  { num: "17", name: "Pavo",     emoji: "🦃" }, { num: "18", name: "Burro",    emoji: "🫏" },
+  { num: "19", name: "Chivo",    emoji: "🐐" }, { num: "20", name: "Cochino",  emoji: "🐷" },
+  { num: "21", name: "Gallo",    emoji: "🐓" }, { num: "22", name: "Camello",  emoji: "🐪" },
+  { num: "23", name: "Cebra",    emoji: "🦓" }, { num: "24", name: "Iguana",   emoji: "🦎" },
+  { num: "25", name: "Gallina",  emoji: "🐔" }, { num: "26", name: "Vaca",     emoji: "🐄" },
+  { num: "27", name: "Perro",    emoji: "🐶" }, { num: "28", name: "Zamuro",   emoji: "🦅" },
+  { num: "29", name: "Elefante", emoji: "🐘" }, { num: "30", name: "Caiman",   emoji: "🐊" },
+  { num: "31", name: "Lapa",     emoji: "🦫" }, { num: "32", name: "Ardilla",  emoji: "🐿️" },
+  { num: "33", name: "Pescado",  emoji: "🐟" }, { num: "34", name: "Venado",   emoji: "🦌" },
+  { num: "35", name: "Jirafa",   emoji: "🦒" }, { num: "36", name: "Culebra",  emoji: "🐍" }
 ];
-
-const RED_ANIMALS_SET = new Set([
-  "Alacran",
-  "Perico",
-  "Aguila",
-  "Gallo",
-  "Camello",
-  "Gallina",
-  "Perro",
-  "Zamuro",
-  "Venado"
-]);
-
+const RED_ANIMALS_SET = new Set(["Alacran","Perico","Aguila","Gallo","Camello","Gallina","Perro","Zamuro","Venado"]);
+const MIRRORS_V3 = { "0":"00","00":"0","01":"10","10":"01","02":"20","20":"02","03":"30","30":"03","12":"21","21":"12","13":"31","31":"13","23":"32","32":"23" };
+const YUNTA_PAIRS_V3 = [["Toro","Oso"],["Delfin","Ballena"],["Elefante","Zamuro"],["Perico","Perro"],["Gato","Raton"]];
 const WINDOW_SPAN = 10;
 const STORAGE_KEY = "animalitos_pro_v2_db";
 const SAVED_TRIPLETA_KEY = "animalitos_pro_saved_tripleta_v1";
 const DAY_CUT_TRIPLETA_KEY = "animalitos_pro_day_cut_tripleta_v1";
-let currentLotto = "lotto";
-let db = [];
-let savedTripleta = null;
-let dayCutCache = null;
-let userPickedSeqAnimal = false;
-let lastGeneratedTripletaNames = [];
-let lastConflicts = [];
-let weekBatchesCache = [];
-let top5RotationOffset = 0;
-
+let currentLotto = "lotto", db = [], savedTripleta = null, dayCutCache = null;
+let userPickedSeqAnimal = false, lastGeneratedTripletaNames = [], lastConflicts = [], weekBatchesCache = [], top5RotationOffset = 0;
+let grupoV3 = new Set(["Jirafa","Caiman","Raton","Perro","Gato","Burro"]);
 const LOTTO_CONFIG = {
   lotto:    { label: "Lotto Activo",  hours: [8,9,10,11,12,13,14,15,16,17,18,19] },
   granjita: { label: "La Granjita",   hours: [8,9,10,11,12,13,14,15,16,17,18,19] },
   ruleta:   { label: "Ruleta Activa", hours: [9,10,11,12,13,14,15,16,17,18,19] }
 };
 
-function isRedAnimal(name) {
-  return RED_ANIMALS_SET.has(name);
+function isRedAnimal(name){ return RED_ANIMALS_SET.has(name); }
+function getLocalTodayISO(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function getActiveJourneyDate(list){ const t=getLocalTodayISO(); if(!list?.length) return t; const l=list[list.length-1].fecha; if(l>t) return l; return list.some(r=>r.fecha===t)?t:(l||t); }
+function formatDateDisplay(iso){ if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||"")) return iso||""; const [y,m,d]=iso.split("-"); return `${d}/${m}/${y}`; }
+function getSelectedSessionDays(){ return (document.getElementById("sessionWindowSelect")||document.getElementById("pronSessionSelect"))?.value || "all"; }
+function syncSessionSelects(srcId){ const v=document.getElementById(srcId)?.value; if(!v) return; top5RotationOffset=0; ["sessionWindowSelect","pronSessionSelect"].forEach(id=>{ const el=document.getElementById(id); if(el && el.value!==v) el.value=v; }); }
+function rotateTop5Pool(){ top5RotationOffset+=5; renderManualBuilderTab(); showToast("Mostrando siguiente grupo del Top de fuerza"); }
+function getSessionFilteredList(list, s=getSelectedSessionDays()){ if(!list?.length || !s || s==="all") return list||[]; const days=Math.max(1,Number(s)||30); const dt=new Date(getActiveJourneyDate(list)+"T23:59:59"); dt.setDate(dt.getDate()-days); const cut=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`; const f=list.filter(r=>r.fecha>=cut); return f.length>=12?f:list; }
+function syncManualDateToJourney(){ const el=document.getElementById("manFecha"); if(el && !/^\d{4}-\d{2}-\d{2}$/.test(el.value||"")) el.value=getLocalTodayISO(); }
+function normalizeText(s){ return String(s||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+function findAnimalByName(n){ const c=normalizeText(n); return ANIMALITOS.find(a=>normalizeText(a.name)===c)||null; }
+function findAnimalByNum(n){ const s=String(n||"").trim(); if(s==="0") return ANIMALITOS[0]; if(s==="00") return ANIMALITOS[1]; return ANIMALITOS.find(a=>a.num===s.padStart(2,"0"))||null; }
+function getOfficialIndex(n){ return ANIMALITOS.findIndex(a=>normalizeText(a.name)===normalizeText(n)); }
+function formatStepDelta(d){ return d===0?"0 casillas":(d>0?`+${d}`:`${d}`)+" cas."; }
+function formatHour(h){ h=Number(h); return h===12?"12:00 PM":h>12?(h-12)+":00 PM":h+":00 AM"; }
+function formatShortHour(h){ return formatHour(h).padStart(8,"0"); }
+function toTimestamp(f,h){ return new Date(`${f}T${String(Number(h)).padStart(2,"0")}:00:00`).getTime(); }
+function showToast(m){ const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(window._toastTimer); window._toastTimer=setTimeout(()=>t.style.display="none",3200); }
+function copiarTexto(t){ navigator.clipboard?.writeText(t); showToast("Copiado: "+t); }
+
+function loadDB(){
+  try{ db=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]"); }catch{ db=[]; }
+  try{ savedTripleta=JSON.parse(localStorage.getItem(SAVED_TRIPLETA_KEY)||"null"); }catch{ savedTripleta=null; }
+  try{ dayCutCache=JSON.parse(localStorage.getItem(DAY_CUT_TRIPLETA_KEY)||"null"); }catch{ dayCutCache=null; }
 }
+function saveDB(){ try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(db)); }catch{ showToast("⚠️ Espacio lleno"); } updateCounters(); }
+function updateCounters(){ const l=getLottoData(); document.getElementById("totalCount").textContent=`${l.length} (${db.length} total)`; }
+function getLottoData(k=currentLotto){ return db.filter(r=>r.loteria===k).sort((a,b)=>a.fecha!==b.fecha?a.fecha.localeCompare(b.fecha):Number(a.hora)-Number(b.hora)); }
+function groupDrawsByDate(list){ const m=new Map(); list.forEach(r=>{ if(!r.fecha) return; if(!m.has(r.fecha)) m.set(r.fecha,[]); m.get(r.fecha).push(r); }); return Array.from(m.entries()).sort((a,b)=>a[0].localeCompare(b[0])).map(([fecha,draws])=>({fecha,draws:[...draws].sort((x,y)=>Number(x.hora)-Number(y.hora))})); }
 
-function getLocalTodayISO() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+function presetGrupoV3(){ grupoV3=new Set(["Jirafa","Caiman","Raton","Perro","Gato","Burro"]); renderPronostico(); }
+function syncGrupoHoyV3(){ const l=getLottoData(); grupoV3=new Set(l.filter(r=>r.fecha===getActiveJourneyDate(l)).map(r=>r.animal)); renderPronostico(); }
+function toggleGrupoV3(n){ grupoV3.has(n)?grupoV3.delete(n):grupoV3.add(n); renderPronostico(); }
 
-function getActiveJourneyDate(list) {
-  const todayISO = getLocalTodayISO();
-  if (!Array.isArray(list) || list.length === 0) return todayISO;
-  const latestFecha = list[list.length - 1].fecha;
-  if (latestFecha && latestFecha > todayISO) return latestFecha;
-  if (list.some(r => r.fecha === todayISO)) return todayISO;
-  return latestFecha || todayISO;
-}
-
-function formatDateDisplay(isoDate) {
-  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || "";
-  const [y, m, d] = isoDate.split("-");
-  return `${d}/${m}/${y}`;
-}
-
-function getSelectedSessionDays() {
-  const el = document.getElementById("sessionWindowSelect") || document.getElementById("pronSessionSelect");
-  return el ? el.value : "all";
-}
-
-function syncSessionSelects(sourceId) {
-  const src = document.getElementById(sourceId);
-  if (!src) return;
-  const val = src.value;
-  top5RotationOffset = 0;
-  const s1 = document.getElementById("sessionWindowSelect");
-  const s2 = document.getElementById("pronSessionSelect");
-  if (s1 && s1.value !== val) s1.value = val;
-  if (s2 && s2.value !== val) s2.value = val;
-}
-
-function rotateTop5Pool() {
-  top5RotationOffset += 5;
-  renderManualBuilderTab();
-  showToast("Mostrando siguiente grupo del Top de fuerza");
-}
-
-function getSessionFilteredList(list, sessionVal = getSelectedSessionDays()) {
-  if (!Array.isArray(list) || list.length === 0) return [];
-  if (!sessionVal || sessionVal === "all") return list;
-
-  const daysBack = Math.max(1, Number(sessionVal) || 30);
-  const anchorISO = getActiveJourneyDate(list);
-  const parts = anchorISO.split("-");
-  if (parts.length !== 3) return list;
-
-  const anchorDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 23, 59, 59);
-  if (isNaN(anchorDate.getTime())) return list;
-
-  const cutoffDate = new Date(anchorDate.getTime() - daysBack * 24 * 60 * 60 * 1000);
-  const y = cutoffDate.getFullYear();
-  const m = String(cutoffDate.getMonth() + 1).padStart(2, "0");
-  const d = String(cutoffDate.getDate()).padStart(2, "0");
-  const cutoffISO = `${y}-${m}-${d}`;
-
-  const filtered = list.filter(r => r.fecha >= cutoffISO);
-  return filtered.length >= 12 ? filtered : list;
-}
-
-function analyzeSessionLogicShift(fullList) {
-  if (!Array.isArray(fullList) || fullList.length < 40) {
-    return {
-      hasShift: false,
-      shortText: "Historial corto para comparar etapas",
-      bannerText: ""
-    };
-  }
-
-  const recent30 = getSessionFilteredList(fullList, "30");
-  const prev30 = fullList.filter(r => !recent30.includes(r)).slice(-recent30.length);
-
-  if (recent30.length < 15 || prev30.length < 15) {
-    return {
-      hasShift: false,
-      shortText: "Etapa estable",
-      bannerText: ""
-    };
-  }
-
-  const countMap = (arr) => {
-    const map = {};
-    ANIMALITOS.forEach(a => map[a.name] = 0);
-    arr.forEach(r => { if (map[r.animal] !== undefined) map[r.animal]++; });
-    return map;
-  };
-
-  const rMap = countMap(recent30);
-  const pMap = countMap(prev30);
-
-  const risers = ANIMALITOS.map(a => {
-    const rRate = (rMap[a.name] / recent30.length) * 100;
-    const pRate = (pMap[a.name] / prev30.length) * 100;
-    return { ...a, diff: rRate - pRate, rRate, pRate };
-  }).sort((a, b) => b.diff - a.diff);
-
-  const topRisers = risers.slice(0, 3).filter(x => x.diff > 0.8);
-
-  const avgStep = (arr) => {
-    let sum = 0, cnt = 0;
-    for (let i = 1; i < arr.length; i++) {
-      const i1 = getOfficialIndex(arr[i - 1].animal);
-      const i2 = getOfficialIndex(arr[i].animal);
-      if (i1 >= 0 && i2 >= 0) {
-        sum += Math.abs(i2 - i1);
-        cnt++;
-      }
-    }
-    return cnt > 0 ? sum / cnt : 0;
-  };
-
-  const stepRecent = avgStep(recent30);
-  const stepPrev = avgStep(prev30);
-  const stepChangePct = stepPrev > 0 ? Math.round(((stepRecent - stepPrev) / stepPrev) * 100) : 0;
-
-  const riserNames = topRisers.map(x => `${x.num} ${x.name} (+${x.diff.toFixed(1)}%)`).join(", ");
-  const stepDesc = Math.abs(stepChangePct) >= 12
-    ? ` • Salto promedio cambió ${stepChangePct > 0 ? "+" : ""}${stepChangePct}% (${stepPrev.toFixed(1)} → ${stepRecent.toFixed(1)} cas.)`
-    : "";
-
-  return {
-    hasShift: topRisers.length > 0 || Math.abs(stepChangePct) >= 12,
-    shortText: topRisers.length > 0 ? `Suben 30d: ${topRisers[0].num} ${topRisers[0].name}` : "Sin alza fuerte",
-    bannerText:
-      `<b>⚡ Cambio de ritmo (Últimos 30 días vs. etapa anterior):</b> ` +
-      (riserNames ? `animales que repuntaron: <b>${riserNames}</b>.` : `sin repuntes marcados.`) +
-      stepDesc
-  };
-}
-
-function syncManualDateToJourney() {
-  const el = document.getElementById("manFecha");
-  if (!el) return;
-  const todayISO = getLocalTodayISO();
-  if (!el.value || !/^\d{4}-\d{2}-\d{2}$/.test(el.value)) {
-    el.value = todayISO;
-  }
-}
-
-function normalizeText(str) {
-  return String(str || "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
-function findAnimalByName(name) {
-  const clean = normalizeText(name);
-  return ANIMALITOS.find(a => normalizeText(a.name) === clean) || null;
-}
-
-function findAnimalByNum(num) {
-  const s = String(num || "").trim();
-  if (s === "0") return ANIMALITOS[0];
-  if (s === "00") return ANIMALITOS[1];
-  const padded = s.padStart(2, "0");
-  return ANIMALITOS.find(a => a.num === padded) || null;
-}
-
-function getOfficialIndex(animalName) {
-  const clean = normalizeText(animalName);
-  return ANIMALITOS.findIndex(a => normalizeText(a.name) === clean);
-}
-
-function formatStepDelta(delta) {
-  if (delta === 0) return "0 casillas";
-  return (delta > 0 ? `+${delta}` : `${delta}`) + " cas.";
-}
-
-function formatHour(h) {
-  const hr = Number(h);
-  if (hr === 12) return "12:00 PM";
-  if (hr > 12) return (hr - 12) + ":00 PM";
-  return hr + ":00 AM";
-}
-
-function formatShortHour(h) {
-  const hr = Number(h);
-  const base = hr === 12 ? "12:00 PM" : (hr > 12 ? (hr - 12) + ":00 PM" : hr + ":00 AM");
-  return base.padStart(8, "0");
-}
-
-function toTimestamp(fecha, hora) {
-  return new Date(`${fecha}T${String(Number(hora)).padStart(2, "0")}:00:00`).getTime();
-}
-
-function showToast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.style.display = "block";
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
-}
-
-// ============================================================
-// INICIALIZACIÓN Y PERSISTENCIA
-// ============================================================
-function loadDB() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    db = raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    db = [];
-  }
-  try {
-    const rawTrip = localStorage.getItem(SAVED_TRIPLETA_KEY);
-    savedTripleta = rawTrip ? JSON.parse(rawTrip) : null;
-  } catch (e) {
-    savedTripleta = null;
-  }
-  try {
-    const rawCut = localStorage.getItem(DAY_CUT_TRIPLETA_KEY);
-    dayCutCache = rawCut ? JSON.parse(rawCut) : null;
-  } catch (e) {
-    dayCutCache = null;
-  }
-}
-
-function saveDB() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  } catch (e) {
-    showToast("⚠️ No se pudo guardar en el navegador (espacio lleno)");
-  }
-  updateCounters();
-}
-
-// ============================================================
-// ANALIZADOR INDEPENDIENTE POR LOTERÍA:
-// MISMO DÍA (SIN HORA) + DÍA DE ROJOS + RACHA DE 3 ROJOS SEGUIDOS
-// ============================================================
-function groupDrawsByDate(list) {
-  const map = new Map();
-  list.forEach(r => {
-    if (!r.fecha) return;
-    if (!map.has(r.fecha)) map.set(r.fecha, []);
-    map.get(r.fecha).push(r);
+function computeEveningRepeatV3(){
+  const days=groupDrawsByDate(getLottoData("lotto"));
+  let daysEval=0, daysHit=0; const counts={};
+  days.forEach(d=>{
+    const ev=d.draws.filter(x=>Number(x.hora)===17||Number(x.hora)===18);
+    if(!ev.length) return; daysEval++; let ok=false;
+    ev.forEach(e=>{ const prev=new Set(d.draws.filter(x=>Number(x.hora)<Number(e.hora)).map(x=>x.animal)); if(prev.has(e.animal)){ ok=true; counts[e.animal]=(counts[e.animal]||0)+1; } });
+    if(ok) daysHit++;
   });
-  return Array.from(map.entries())
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([fecha, draws]) => ({
-      fecha,
-      draws: [...draws].sort((x, y) => Number(x.hora) - Number(y.hora))
-    }));
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  return { daysEval, daysHit, pct: daysEval?((daysHit/daysEval)*100).toFixed(1):"0.0", top, set: new Set(top.map(x=>x[0])) };
 }
 
-function analyzeSameDayAndRedPattern(list, activeISO, lottoKey = currentLotto) {
-  const lottoLabel = LOTTO_CONFIG[lottoKey]?.label || lottoKey;
-  const days = groupDrawsByDate(list);
-  const activeDayObj = days.find(d => d.fecha === activeISO);
-  const todayDraws = activeDayObj ? activeDayObj.draws : [];
-  const todayAnimals = Array.from(new Set(todayDraws.map(r => r.animal)));
+function computeGlobalFusionBonus(list, stats, lastDraw, targetHour, activeISO, evInfo){
+  const bonusMap={}, reasonMap={}; ANIMALITOS.forEach(a=>{ bonusMap[a.name]=0; reasonMap[a.name]=[]; });
+  const todaySet=new Set(list.filter(r=>r.fecha===activeISO).map(r=>r.animal));
+  const lastObj=lastDraw?findAnimalByName(lastDraw.animal):null;
+  const mirrorName=lastObj&&MIRRORS_V3[lastObj.num]?findAnimalByNum(MIRRORS_V3[lastObj.num])?.name:null;
+  const termDelay=Array.from({length:10},(_,d)=>{ let idx=-1; for(let i=list.length-1;i>=0;i--){ const a=findAnimalByName(list[i].animal); if(a&&a.num.slice(-1)===String(d)){ idx=i; break; } } return {d:String(d),delay:idx===-1?list.length:list.length-1-idx}; }).sort((a,b)=>b.delay-a.delay);
+  const hotTerm=termDelay[0]?.d||"0";
+  const grpCounts={}; for(let i=0;i<list.length;i++){ if(!grupoV3.has(list[i].animal)) continue; for(let j=i+1;j<Math.min(list.length,i+4);j++) grpCounts[list[j].animal]=(grpCounts[list[j].animal]||0)+1; }
+  const grpTop5=Object.entries(grpCounts).sort((a,b)=>b[1]-a[1]).slice(0,5); const grpSet=new Set(grpTop5.map(x=>x[0]));
+  ANIMALITOS.forEach(a=>{
+    const ratio=(stats.delays[a.name]||0)/Math.max(stats.avgIntervals[a.name]||38,1);
+    if(ratio>=1.25){ bonusMap[a.name]+=Math.min(ratio*12,26); reasonMap[a.name].push(`Ratio ${ratio.toFixed(1)}x`); }
+    if(a.num.slice(-1)===hotTerm){ bonusMap[a.name]+=9; reasonMap[a.name].push(`Term ${hotTerm}`); }
+    if(mirrorName===a.name){ bonusMap[a.name]+=11; reasonMap[a.name].push("Espejo"); }
+    if(grpSet.has(a.name)){ bonusMap[a.name]+=10; reasonMap[a.name].push("Grupo"); }
+    if(lastDraw) YUNTA_PAIRS_V3.forEach(([x,y])=>{ if((lastDraw.animal===x&&a.name===y)||(lastDraw.animal===y&&a.name===x)){ bonusMap[a.name]+=14; reasonMap[a.name].push("Yunta"); } });
+    if(currentLotto==="lotto"&&(targetHour===17||targetHour===18)&&todaySet.has(a.name)&&evInfo.set.has(a.name)){ bonusMap[a.name]+=20; reasonMap[a.name].push("5-6 PM"); }
+  });
+  return { bonusMap, reasonMap, grpTop5 };
+}
 
-  const sameDayMatches = [];
-  const nextAfterSameDaySet = {};
+function renderGlobalFusionUI(evInfo, grpTop5){
+  const chips=document.getElementById("grupoChipsV3"), grpBox=document.getElementById("grupoTop5V3"), evBox=document.getElementById("eveningRepeatV3");
+  if(chips) chips.innerHTML=ANIMALITOS.map(a=>`<button type="button" class="btn ${grupoV3.has(a.name)?"btn-green-sm":"btn-dark"}" style="padding:2px 6px;font-size:0.65rem;" onclick="toggleGrupoV3('${a.name}')">${a.num} ${a.name}</button>`).join("");
+  if(grpBox) grpBox.innerHTML=grpTop5.length?`<div class="seq-sub"><b>Top 5 tras grupo (${[...grupoV3].join(", ")||"ninguno"}):</b> ${grpTop5.map(([n,c])=>`${n} (${c}x)`).join(" • ")}</div>`:`<div class="seq-sub">Sin sucesores del grupo aún.</div>`;
+  if(evBox) evBox.innerHTML=currentLotto==="lotto"?`<div class="seq-sub"><b>5–6 PM Lotto Activo:</b> repitió en <b>${evInfo.daysHit}/${evInfo.daysEval}</b> días (${evInfo.pct}%) • Top: ${evInfo.top.map(([n,c])=>`${n} (${c}x)`).join(", ")||"—"}</div>`:`<div class="seq-sub">Cambia a <b>Lotto Activo</b> para ver 5–6 PM.</div>`;
+}
 
-  if (todayAnimals.length >= 2) {
-    days.forEach(dayEntry => {
-      if (dayEntry.fecha === activeISO) return;
-      const daySet = new Set(dayEntry.draws.map(d => d.animal));
-      const matchedAnimals = todayAnimals.filter(ani => daySet.has(ani));
+function computeStats(list){
+  const total=list.length, freq={}, hourFreq={}, lastIdx={}, next1Transitions={}, next2Transitions={}, next3Transitions={};
+  ANIMALITOS.forEach(a=>{ freq[a.name]=0; hourFreq[a.name]={}; lastIdx[a.name]=-1; next1Transitions[a.name]={}; next2Transitions[a.name]={}; next3Transitions[a.name]={}; });
+  list.forEach((r,i)=>{
+    if(freq[r.animal]!==undefined){ freq[r.animal]++; hourFreq[r.animal][r.hora]=(hourFreq[r.animal][r.hora]||0)+1; lastIdx[r.animal]=i; }
+    if(next1Transitions[r.animal]){
+      if(i+1<list.length) next1Transitions[r.animal][list[i+1].animal]=(next1Transitions[r.animal][list[i+1].animal]||0)+1;
+      if(i+2<list.length) next2Transitions[r.animal][list[i+2].animal]=(next2Transitions[r.animal][list[i+2].animal]||0)+1;
+      if(i+3<list.length) next3Transitions[r.animal][list[i+3].animal]=(next3Transitions[r.animal][list[i+3].animal]||0)+1;
+    }
+  });
+  const delays={}, avgIntervals={};
+  ANIMALITOS.forEach(a=>{ delays[a.name]=lastIdx[a.name]===-1?total:(total-1-lastIdx[a.name]); avgIntervals[a.name]=freq[a.name]>1?(total/freq[a.name]):38; });
+  return { total, freq, hourFreq, delays, avgIntervals, next1Transitions, next2Transitions, next3Transitions };
+}
 
-      if (matchedAnimals.length >= 2) {
-        let lastMatchIdx = -1;
-        dayEntry.draws.forEach((dr, idx) => {
-          if (matchedAnimals.includes(dr.animal)) lastMatchIdx = idx;
-        });
+function analyzeSessionLogicShift(fullList){
+  if(!fullList||fullList.length<40) return {hasShift:false,shortText:"Historial corto",bannerText:""};
+  const r30=getSessionFilteredList(fullList,"30"), p30=fullList.filter(r=>!r30.includes(r)).slice(-r30.length);
+  if(r30.length<15||p30.length<15) return {hasShift:false,shortText:"Etapa estable",bannerText:""};
+  const cm=arr=>{const m={}; ANIMALITOS.forEach(a=>m[a.name]=0); arr.forEach(r=>{if(m[r.animal]!==undefined)m[r.animal]++;}); return m;};
+  const rm=cm(r30), pm=cm(p30);
+  const risers=ANIMALITOS.map(a=>({...a,diff:(rm[a.name]/r30.length*100)-(pm[a.name]/p30.length*100)})).sort((a,b)=>b.diff-a.diff).slice(0,3).filter(x=>x.diff>0.8);
+  return {hasShift:risers.length>0,shortText:risers.length?`Suben 30d: ${risers[0].num} ${risers[0].name}`:"Sin alza fuerte",bannerText:risers.length?`<b>⚡ Cambio de ritmo (30d):</b> ${risers.map(x=>`${x.num} ${x.name} (+${x.diff.toFixed(1)}%)`).join(", ")}`:""};
+}
 
-        const afterDraw = (lastMatchIdx >= 0 && lastMatchIdx + 1 < dayEntry.draws.length)
-          ? dayEntry.draws[lastMatchIdx + 1]
-          : null;
-
-        if (afterDraw) {
-          nextAfterSameDaySet[afterDraw.animal] = (nextAfterSameDaySet[afterDraw.animal] || 0) + 1;
-        }
-
-        const timeSummary = matchedAnimals.map(ani => {
-          const hitDr = dayEntry.draws.find(x => x.animal === ani);
-          return `${ani} (${hitDr ? formatHour(hitDr.hora) : ""})`;
-        }).join(" + ");
-
-        sameDayMatches.push({
-          fecha: dayEntry.fecha,
-          count: matchedAnimals.length,
-          totalToday: todayAnimals.length,
-          timeSummary,
-          nextAnimal: afterDraw ? `${afterDraw.animal} (${formatHour(afterDraw.hora)})` : "Fin del día"
-        });
+function analyzeSameDayAndRedPattern(list, activeISO, lottoKey=currentLotto){
+  const lottoLabel=LOTTO_CONFIG[lottoKey]?.label||lottoKey, days=groupDrawsByDate(list), todayDraws=days.find(d=>d.fecha===activeISO)?.draws||[], todayAnimals=Array.from(new Set(todayDraws.map(r=>r.animal)));
+  const sameDayMatches=[], nextAfterSameDaySet={};
+  if(todayAnimals.length>=2){
+    days.forEach(dayEntry=>{
+      if(dayEntry.fecha===activeISO) return;
+      const set=new Set(dayEntry.draws.map(d=>d.animal)), matched=todayAnimals.filter(a=>set.has(a));
+      if(matched.length>=2){
+        let lastIdx=-1; dayEntry.draws.forEach((dr,i)=>{if(matched.includes(dr.animal))lastIdx=i;});
+        const afterDraw=(lastIdx>=0&&lastIdx+1<dayEntry.draws.length)?dayEntry.draws[lastIdx+1]:null;
+        if(afterDraw) nextAfterSameDaySet[afterDraw.animal]=(nextAfterSameDaySet[afterDraw.animal]||0)+1;
+        sameDayMatches.push({fecha:dayEntry.fecha,count:matched.length,totalToday:todayAnimals.length,timeSummary:matched.map(a=>`${a} (${formatHour(dayEntry.draws.find(x=>x.animal===a)?.hora||0)})`).join(" + "),nextAnimal:afterDraw?`${afterDraw.animal} (${formatHour(afterDraw.hora)})`:"Fin del día"});
       }
     });
   }
-
-  sameDayMatches.sort((a, b) => b.count - a.count || b.fecha.localeCompare(a.fecha));
-
-  const nextAfterSameDayRanked = Object.entries(nextAfterSameDaySet)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([name, cnt]) => ({ name, cnt }));
-
-  const redTodayDraws = todayDraws.filter(r => isRedAnimal(r.animal));
-  const redCountToday = redTodayDraws.length;
-  const redPctToday = todayDraws.length > 0 ? Math.round((redCountToday / todayDraws.length) * 100) : 0;
-
-  let trailingRedStreak = 0;
-  for (let i = todayDraws.length - 1; i >= 0; i--) {
-    if (isRedAnimal(todayDraws[i].animal)) trailingRedStreak++;
-    else break;
-  }
-
-  const isRedDay = redCountToday >= 2;
-
-  const lastThreeReds = [];
-  for (let i = todayDraws.length - 1; i >= 0 && lastThreeReds.length < 3; i--) {
-    if (isRedAnimal(todayDraws[i].animal)) {
-      lastThreeReds.unshift(todayDraws[i]);
-    } else if (lastThreeReds.length > 0) {
-      break;
+  const redTodayDraws=todayDraws.filter(r=>isRedAnimal(r.animal)), redCountToday=redTodayDraws.length, redPctToday=todayDraws.length?Math.round(redCountToday/todayDraws.length*100):0;
+  let trailingRedStreak=0; for(let i=todayDraws.length-1;i>=0;i--){if(isRedAnimal(todayDraws[i].animal))trailingRedStreak++;else break;}
+  const lastThreeReds=[]; for(let i=todayDraws.length-1;i>=0&&lastThreeReds.length<3;i--){if(isRedAnimal(todayDraws[i].animal))lastThreeReds.unshift(todayDraws[i]);else if(lastThreeReds.length>0)break;}
+  const hasThreeConsecutiveRedsToday=lastThreeReds.length>=3, nextAfterThreeRedsCounts={}, nextRedAfterThreeRedsCounts={}, threeRedCases=[], afterRedNextCounts={};
+  for(let i=0;i<list.length-2;i++){
+    const a=list[i],b=list[i+1],c=list[i+2];
+    if(isRedAnimal(a.animal)&&isRedAnimal(b.animal)&&isRedAnimal(c.animal)){
+      const nxt=list[i+3]||null;
+      if(nxt){ nextAfterThreeRedsCounts[nxt.animal]=(nextAfterThreeRedsCounts[nxt.animal]||0)+1; if(isRedAnimal(nxt.animal))nextRedAfterThreeRedsCounts[nxt.animal]=(nextRedAfterThreeRedsCounts[nxt.animal]||0)+1; }
+      threeRedCases.push({fecha:c.fecha,triple:`${a.animal} → ${b.animal} → ${c.animal}`,hours:`${formatHour(a.hora)}–${formatHour(c.hora)}`,nextAnimal:nxt?`${nxt.animal} (${formatHour(nxt.hora)})`:"Sin siguiente"});
     }
   }
-  const hasThreeConsecutiveRedsToday = lastThreeReds.length >= 3;
-
-  const threeRedCases = [];
-  const nextAfterThreeRedsCounts = {};
-  const nextRedAfterThreeRedsCounts = {};
-
-  for (let i = 0; i < list.length - 2; i++) {
-    const a = list[i];
-    const b = list[i + 1];
-    const c = list[i + 2];
-    if (isRedAnimal(a.animal) && isRedAnimal(b.animal) && isRedAnimal(c.animal)) {
-      const isCurrentActiveSlice =
-        hasThreeConsecutiveRedsToday &&
-        a.fecha === activeISO &&
-        a.hora === lastThreeReds[0].hora &&
-        b.hora === lastThreeReds[1].hora &&
-        c.hora === lastThreeReds[2].hora;
-
-      if (isCurrentActiveSlice) continue;
-
-      const nextDraw = (i + 3 < list.length) ? list[i + 3] : null;
-      if (nextDraw) {
-        nextAfterThreeRedsCounts[nextDraw.animal] = (nextAfterThreeRedsCounts[nextDraw.animal] || 0) + 1;
-        if (isRedAnimal(nextDraw.animal)) {
-          nextRedAfterThreeRedsCounts[nextDraw.animal] = (nextRedAfterThreeRedsCounts[nextDraw.animal] || 0) + 1;
-        }
-      }
-
-      const exactTripleMatch = hasThreeConsecutiveRedsToday
-        ? [a.animal, b.animal, c.animal].filter((nm, idx) => nm === lastThreeReds[idx].animal).length
-        : 0;
-
-      threeRedCases.push({
-        fecha: c.fecha,
-        triple: `${a.animal} → ${b.animal} → ${c.animal}`,
-        hours: `${formatHour(a.hora)}–${formatHour(c.hora)}`,
-        nextAnimal: nextDraw ? `${nextDraw.animal} (${formatHour(nextDraw.hora)})` : "Sin siguiente",
-        exactTripleMatch
-      });
-    }
-  }
-
-  threeRedCases.sort((x, y) => y.exactTripleMatch - x.exactTripleMatch || y.fecha.localeCompare(x.fecha));
-
-  const nextAfterThreeRedsRanked = Object.entries(nextAfterThreeRedsCounts)
-    .sort((x, y) => y[1] - x[1])
-    .slice(0, 6)
-    .map(([name, cnt]) => ({ name, cnt }));
-
-  const totalDraws = Math.max(list.length, 1);
-  const redCandidates = Array.from(RED_ANIMALS_SET).map(rName => {
-    const aObj = findAnimalByName(rName) || { num: "", name: rName, emoji: "" };
-    const after3RedHits = nextRedAfterThreeRedsCounts[rName] || 0;
-    const generalHits = list.filter(x => x.animal === rName).length;
-    const obsPct = (generalHits / totalDraws) * 100;
-
-    let delay = list.length;
-    for (let k = list.length - 1; k >= 0; k--) {
-      if (list[k].animal === rName) {
-        delay = list.length - 1 - k;
-        break;
-      }
-    }
-
-    const score = after3RedHits * 28 + obsPct * 7 + Math.min(delay, 25) * 1.4;
-    return {
-      ...aObj,
-      after3RedHits,
-      generalHits,
-      delay,
-      score
-    };
-  }).sort((x, y) => y.score - x.score);
-
-  const maxRedScore = Math.max(redCandidates[0]?.score || 1, 1);
-  const topRedPossibilities = redCandidates.slice(0, 4).map(rc => ({
-    ...rc,
-    relPct: Math.min(92, Math.max(22, Math.round((rc.score / maxRedScore) * 88)))
-  }));
-
-  const afterRedNextCounts = {};
-  days.forEach(dayEntry => {
-    const drs = dayEntry.draws;
-    for (let i = 0; i < drs.length - 1; i++) {
-      const redsUpToHere = drs.slice(0, i + 1).filter(x => isRedAnimal(x.animal)).length;
-      let streakHere = 0;
-      for (let k = i; k >= 0; k--) {
-        if (isRedAnimal(drs[k].animal)) streakHere++;
-        else break;
-      }
-      if (redsUpToHere >= 2 || streakHere >= 2) {
-        const nxt = drs[i + 1].animal;
-        afterRedNextCounts[nxt] = (afterRedNextCounts[nxt] || 0) + 1;
-      }
-    }
-  });
-
-  const afterRedRanked = Object.entries(afterRedNextCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([name, cnt]) => ({ name, cnt }));
-
-  return {
-    lottoKey,
-    lottoLabel,
-    todayDraws,
-    todayAnimals,
-    redTodayDraws,
-    sameDayMatches: sameDayMatches.slice(0, 6),
-    nextAfterSameDayRanked,
-    redCountToday,
-    redPctToday,
-    isRedDay,
-    trailingRedStreak,
-    lastThreeReds,
-    hasThreeConsecutiveRedsToday,
-    threeRedCases: threeRedCases.slice(0, 5),
-    nextAfterThreeRedsRanked,
-    topRedPossibilities,
-    afterRedRanked
-  };
+  days.forEach(d=>{for(let i=0;i<d.draws.length-1;i++){if(d.draws.slice(0,i+1).filter(x=>isRedAnimal(x.animal)).length>=2)afterRedNextCounts[d.draws[i+1].animal]=(afterRedNextCounts[d.draws[i+1].animal]||0)+1;}});
+  const topRedPossibilities=Array.from(RED_ANIMALS_SET).map(rName=>{const a=findAnimalByName(rName)||{num:"",name:rName,emoji:""}; const sc=(nextRedAfterThreeRedsCounts[rName]||0)*28+6; return {...a,score:sc};}).sort((a,b)=>b.score-a.score).slice(0,4).map(r=>({...r,relPct:Math.min(92,Math.max(25,r.score))}));
+  return {lottoKey,lottoLabel,todayDraws,todayAnimals,redTodayDraws,sameDayMatches:sameDayMatches.slice(0,6),nextAfterSameDayRanked:Object.entries(nextAfterSameDaySet).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name,cnt])=>({name,cnt})),redCountToday,redPctToday,isRedDay:redCountToday>=2,trailingRedStreak,lastThreeReds,hasThreeConsecutiveRedsToday,threeRedCases:threeRedCases.slice(0,5),nextAfterThreeRedsRanked:Object.entries(nextAfterThreeRedsCounts).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([name,cnt])=>({name,cnt})),topRedPossibilities,afterRedRanked:Object.entries(afterRedNextCounts).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([name,cnt])=>({name,cnt}))};
 }
 
-function renderRedForecastBox(info, outTodaySet) {
-  const box = document.getElementById("redForecastCard");
-  if (!box) return;
-
-  if (!info.isRedDay && !info.hasThreeConsecutiveRedsToday) {
-    box.style.display = "none";
-    box.innerHTML = "";
-    return;
-  }
-
-  const nextPool = (info.hasThreeConsecutiveRedsToday && info.nextAfterThreeRedsRanked.length > 0)
-    ? info.nextAfterThreeRedsRanked
-    : info.afterRedRanked;
-
-  const availableNext = nextPool.filter(x => !outTodaySet.has(x.name)).slice(0, 4);
-  const availableReds = info.topRedPossibilities.filter(x => !outTodaySet.has(x.name)).slice(0, 4);
-
-  const nextHtml = availableNext.length > 0
-    ? availableNext.map(x => {
-        const aObj = findAnimalByName(x.name) || { num: "", emoji: "" };
-        return `<span class="badge-purple" style="margin:2px 3px 0 0;display:inline-block;">${aObj.num} ${aObj.emoji} ${x.name} (${x.cnt}x)</span>`;
-      }).join("")
-    : `<span class="seq-sub">Sin sucesores registrados aún en ${info.lottoLabel}.</span>`;
-
-  const redHtml = availableReds.length > 0
-    ? availableReds.map(r =>
-        `<span class="badge-red" style="margin:2px 3px 0 0;display:inline-block;">${r.num} ${r.emoji} ${r.name} • <b>${r.relPct}%</b></span>`
-      ).join("")
-    : `<span class="seq-sub">Sin rojos pendientes.</span>`;
-
-  box.style.display = "block";
-  box.innerHTML = `
-    <div class="streak3-title">
-      🔴 Señal Roja Exclusiva • ${info.lottoLabel}${info.hasThreeConsecutiveRedsToday ? " (Tras 3 Rojos Seguidos)" : " (Día de Rojos)"}
-    </div>
-    <div style="margin-bottom:6px;">
-      <div class="seq-sub"><b>Qué puede venir después (en ${info.lottoLabel}):</b></div>
-      <div style="margin-top:2px;">${nextHtml}</div>
-    </div>
-    <div>
-      <div class="seq-sub"><b>Rojos con mayor posibilidad ahora (en ${info.lottoLabel}):</b></div>
-      <div style="margin-top:2px;">${redHtml}</div>
-    </div>
-  `;
+function renderRedForecastBox(info,outTodaySet){
+  const box=document.getElementById("redForecastCard"); if(!box) return;
+  if(!info.isRedDay&&!info.hasThreeConsecutiveRedsToday){box.style.display="none";return;}
+  const nextPool=(info.hasThreeConsecutiveRedsToday&&info.nextAfterThreeRedsRanked.length)?info.nextAfterThreeRedsRanked:info.afterRedRanked;
+  const availNext=nextPool.filter(x=>!outTodaySet.has(x.name)).slice(0,4), availRed=info.topRedPossibilities.filter(x=>!outTodaySet.has(x.name)).slice(0,4);
+  box.style.display="block";
+  box.innerHTML=`<div class="streak3-title">🔴 Señal Roja Exclusiva • ${info.lottoLabel}</div><div>${availNext.map(x=>{const a=findAnimalByName(x.name)||{};return `<span class="badge-purple" style="margin:2px;">${a.num||""} ${a.emoji||""} ${x.name} (${x.cnt}x)</span>`;}).join("")}</div><div style="margin-top:4px;">${availRed.map(r=>`<span class="badge-red" style="margin:2px;">${r.num} ${r.emoji} ${r.name} • <b>${r.relPct}%</b></span>`).join("")}</div>`;
 }
 
-function renderSameDayAndRedSection() {
-  const sameBox = document.getElementById("sameDayMatchesBox");
-  const redBox = document.getElementById("redDaySequenceBox");
-  const badge = document.getElementById("sameDayRedBadge");
-  const topBanner = document.getElementById("redDayBanner");
-  if (!sameBox || !redBox) return;
-
-  const list = getLottoData(currentLotto);
-  const activeISO = getActiveJourneyDate(list);
-  const info = analyzeSameDayAndRedPattern(list, activeISO, currentLotto);
-
-  if (badge) {
-    badge.textContent = info.isRedDay
-      ? `🔴 ${info.lottoLabel}: ${info.redCountToday}/${info.todayDraws.length} rojos`
-      : `${info.lottoLabel}: ${info.redCountToday}/${info.todayDraws.length} rojos`;
-  }
-
-  if (topBanner) {
-    if (info.isRedDay) {
-      const nextStr = info.hasThreeConsecutiveRedsToday && info.nextAfterThreeRedsRanked.length > 0
-        ? `Tras 3 rojos seguidos suele venir: <b>${info.nextAfterThreeRedsRanked.slice(0, 4).map(x => `${x.name} (${x.cnt}x)`).join(", ")}</b>.`
-        : (info.afterRedRanked.length > 0
-            ? `Tras secuencia roja suele venir: <b>${info.afterRedRanked.slice(0, 4).map(x => `${x.name} (${x.cnt}x)`).join(", ")}</b>.`
-            : "");
-      topBanner.style.display = "block";
-      topBanner.innerHTML =
-        `<b>🔴 DÍA DE ROJOS EN ${info.lottoLabel.toUpperCase()}:</b> lleva <b>${info.redCountToday}</b> rojos de <b>${info.todayDraws.length}</b> sorteos (${info.redPctToday}%). ` +
-        (info.hasThreeConsecutiveRedsToday ? `¡<b>3 ROJOS SEGUIDOS</b> (${info.lastThreeReds.map(r => r.animal).join(" → ")})! ` : "") +
-        nextStr;
-    } else {
-      topBanner.style.display = "none";
-      topBanner.innerHTML = "";
-    }
-  }
-
-  if (info.todayAnimals.length < 2) {
-    sameBox.innerHTML = `
-      <div class="seq-summary">
-        <b>${info.lottoLabel} • Mismo día (cualquier hora):</b> necesitas al menos 2 animales salidos en la jornada (${formatDateDisplay(activeISO)}) para comparar en esta lotería.
-      </div>
-    `;
-  } else if (info.sameDayMatches.length === 0) {
-    sameBox.innerHTML = `
-      <div class="seq-summary">
-        <b>${info.lottoLabel} • Mismo día (cualquier hora):</b> sin otras fechas en ${info.lottoLabel} con 2+ coincidencias de hoy (<b>${info.todayAnimals.join(", ")}</b>).
-      </div>
-    `;
-  } else {
-    const afterSummary = info.nextAfterSameDayRanked.length > 0
-      ? `<div style="margin-top:4px;color:var(--accent);"><b>Luego vinieron:</b> ${info.nextAfterSameDayRanked.map(x => `${x.name} (${x.cnt}x)`).join(", ")}</div>`
-      : "";
-
-    sameBox.innerHTML = `
-      <div class="seq-summary">
-        <b>${info.lottoLabel} • Mismo día (sin importar hora):</b> <b>${info.sameDayMatches.length}</b> fecha(s) previa(s) con coincidencias.
-        ${afterSummary}
-      </div>
-      ${info.sameDayMatches.map(m => `
-        <div class="seq-row same-hit">
-          <div>
-            <div><b>${m.fecha}</b> • Coincidieron <b>${m.count}/${m.totalToday}</b> animales</div>
-            <div class="seq-sub">${m.timeSummary}</div>
-          </div>
-          <span class="badge-purple">Sig.: ${m.nextAnimal}</span>
-        </div>
-      `).join("")}
-    `;
-  }
-
-  const todayRedNames = info.redTodayDraws.map(r => `${r.animal} (${formatHour(r.hora)})`).join(", ");
-  const statusText = info.isRedDay
-    ? `🔴 <b>SÍ ES DÍA DE ROJOS EN ${info.lottoLabel.toUpperCase()}</b> (${info.redCountToday}/${info.todayDraws.length} sorteos • ${info.redPctToday}%)${todayRedNames ? ` → <b>${todayRedNames}</b>` : ""}`
-    : `⚪ <b>NO es día de rojos aún en ${info.lottoLabel}</b> (${info.redCountToday}/${info.todayDraws.length} rojos • ${info.redPctToday}%${todayRedNames ? ` → ${todayRedNames}` : ""})`;
-
-  const threeRedHtml = `
-    <div class="streak3-box">
-      <div class="streak3-title">
-        ${info.hasThreeConsecutiveRedsToday
-          ? `🔥 3 ROJOS SEGUIDOS DETECTADOS EN ${info.lottoLabel.toUpperCase()}: ${info.lastThreeReds.map(r => `${r.animal} (${formatHour(r.hora)})`).join(" → ")}`
-          : `📌 Secuencia de 3 Rojos Seguidos en ${info.lottoLabel} (Racha actual: ${info.trailingRedStreak} rojo(s))`}
-      </div>
-      <div class="seq-sub" style="margin-bottom:6px;">
-        ${info.nextAfterThreeRedsRanked.length > 0
-          ? `<b>Qué vino después de 3 rojos seguidos:</b> ${info.nextAfterThreeRedsRanked.map(x => `${x.name} (${x.cnt}x)`).join(", ")}`
-          : `Aún no hay suficientes casos previos de 3 rojos seguidos en ${info.lottoLabel} para mostrar sucesores.`}
-      </div>
-      <div class="seq-sub" style="margin-bottom:6px;color:var(--amber);">
-        <b>Rojo con mayor posibilidad ahora:</b> ${info.topRedPossibilities.map(rc => `${rc.num} ${rc.name} (${rc.relPct}%)`).join(" • ")}
-      </div>
-      ${info.threeRedCases.length > 0
-        ? info.threeRedCases.map(tc => `
-            <div style="font-size:0.71rem;color:var(--muted);padding:3px 0;border-top:1px dashed rgba(248,113,113,0.2);">
-              <b>${tc.fecha}</b> (${tc.hours}): ${tc.triple} → <b>Sig.: ${tc.nextAnimal}</b>
-            </div>
-          `).join("")
-        : ""}
-    </div>
-  `;
-
-  redBox.innerHTML = `
-    <div class="seq-summary">
-      <div>${statusText}</div>
-      <div class="seq-sub" style="margin-top:3px;">Grupo rojo: ${Array.from(RED_ANIMALS_SET).join(", ")}</div>
-    </div>
-    ${threeRedHtml}
-    ${info.afterRedRanked.length > 0
-      ? `<div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;"><b>Animales que suelen venir tras secuencia roja (${info.lottoLabel}):</b></div>` +
-        info.afterRedRanked.map((item, idx) => {
-          const aObj = findAnimalByName(item.name) || { num: "", emoji: "" };
-          return `
-            <div class="seq-row ${idx === 0 && info.isRedDay ? "top-hit" : ""}">
-              <div><b>${aObj.num}</b> ${aObj.emoji} ${item.name}</div>
-              <span class="badge-red">${item.cnt}x tras rojos</span>
-            </div>
-          `;
-        }).join("")
-      : `<div class="seq-sub">Carga más días con secuencias rojas en ${info.lottoLabel} para ver qué animales suelen seguir.</div>`
-    }
-  `;
+function renderSameDayAndRedSection(){
+  const sameBox=document.getElementById("sameDayMatchesBox"), redBox=document.getElementById("redDaySequenceBox"), badge=document.getElementById("sameDayRedBadge"), topBanner=document.getElementById("redDayBanner");
+  if(!sameBox||!redBox) return;
+  const list=getLottoData(currentLotto), activeISO=getActiveJourneyDate(list), info=analyzeSameDayAndRedPattern(list,activeISO,currentLotto);
+  if(badge) badge.textContent=`${info.lottoLabel}: ${info.redCountToday}/${info.todayDraws.length} rojos`;
+  if(topBanner){ if(info.isRedDay){topBanner.style.display="block";topBanner.innerHTML=`<b>🔴 DÍA DE ROJOS EN ${info.lottoLabel.toUpperCase()}:</b> ${info.redCountToday}/${info.todayDraws.length} (${info.redPctToday}%).`;}else topBanner.style.display="none"; }
+  sameBox.innerHTML=info.sameDayMatches.length?info.sameDayMatches.map(m=>`<div class="seq-row same-hit"><div><b>${m.fecha}</b> • ${m.count}/${m.totalToday}<div class="seq-sub">${m.timeSummary}</div></div><span class="badge-purple">Sig.: ${m.nextAnimal}</span></div>`).join(""):`<div class="seq-summary"><b>${info.lottoLabel}:</b> sin coincidencias previas de mismo día.</div>`;
+  redBox.innerHTML=`<div class="seq-summary">Rojos hoy: <b>${info.redCountToday}/${info.todayDraws.length}</b> (${info.redPctToday}%) • Racha: <b>${info.trailingRedStreak}</b></div>`+(info.afterRedRanked.map(x=>{const a=findAnimalByName(x.name)||{};return `<div class="seq-row"><div><b>${a.num||""}</b> ${a.emoji||""} ${x.name}</div><span class="badge-red">${x.cnt}x tras rojos</span></div>`;}).join(""));
 }
 
-// ============================================================
-// EXPLORADOR POR SEMANAS (MATRIZ HORAS x DÍAS)
-// ============================================================
-function getWeekStartISO(isoDate) {
-  const parts = String(isoDate || "").split("-");
-  if (parts.length !== 3) return isoDate;
-  const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
-  if (isNaN(dt.getTime())) return isoDate;
-  const day = dt.getDay();
-  const diffToMon = day === 0 ? -6 : 1 - day;
-  dt.setDate(dt.getDate() + diffToMon);
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, "0");
-  const d = String(dt.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+function renderDayPattern(list,stats,activeISO,outTodaySet){
+  const b=document.getElementById("dayPatternBanner"); if(!b) return;
+  const td=list.filter(r=>r.fecha===activeISO);
+  b.innerHTML=td.length?`<b>Lectura del día (${td.length} sorteos):</b> salidos hoy ${td.map(r=>r.animal).join(", ")}.`:`Sin sorteos en <b>${formatDateDisplay(activeISO)}</b>.`;
 }
 
-function buildWeekBatches(list) {
-  const byWeek = new Map();
-  list.forEach(r => {
-    if (!r.fecha) return;
-    const wkStart = getWeekStartISO(r.fecha);
-    if (!byWeek.has(wkStart)) {
-      byWeek.set(wkStart, { weekStart: wkStart, dates: new Set(), items: [] });
-    }
-    const entry = byWeek.get(wkStart);
-    entry.dates.add(r.fecha);
-    entry.items.push(r);
-  });
-
-  return Array.from(byWeek.values())
-    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
-    .map(w => {
-      const sortedDates = Array.from(w.dates).sort((a, b) => a.localeCompare(b));
-      const minD = sortedDates[0];
-      const maxD = sortedDates[sortedDates.length - 1];
-      return {
-        key: w.weekStart,
-        dates: sortedDates,
-        label: `${minD} → ${maxD} (${w.items.length} sor.)`,
-        items: w.items
-      };
-    });
+function computeSameDayWindowCalls(list,triggerAnimal,windowSpan=WINDOW_SPAN){
+  const hitCount={},windowHits={}; ANIMALITOS.forEach(a=>{hitCount[a.name]=0;windowHits[a.name]=0;}); let triggers=0;
+  for(let i=0;i<list.length;i++){ if(list[i].animal!==triggerAnimal) continue; triggers++; const slice=[]; for(let j=i+1;j<list.length&&slice.length<windowSpan;j++){if(list[j].fecha===list[i].fecha)slice.push(list[j]);else break;} const seen=new Set(); slice.forEach(it=>{hitCount[it.animal]=(hitCount[it.animal]||0)+1;seen.add(it.animal);}); seen.forEach(a=>windowHits[a]=(windowHits[a]||0)+1); }
+  return {triggers,ranked:Object.entries(windowHits).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]||(hitCount[b[0]]||0)-(hitCount[a[0]]||0)).map(([name,wCount],idx)=>({name,rankPos:idx+1,wCount,hits:hitCount[name]||0,pct:triggers?((wCount/triggers)*100).toFixed(1):"0.0"}))};
 }
 
-function populateWeekSelect() {
-  const sel = document.getElementById("weekBatchSelect");
-  const badge = document.getElementById("weekRangeBadge");
-  if (!sel) return;
+function computeCrossSequence(originKey,targetKey,triggerAnimal,windowMode,hourFilter){
+  const oList=getLottoData(originKey).filter(r=>r.animal===triggerAnimal&&(hourFilter==="all"||Number(r.hora)===Number(hourFilter))).map(r=>({...r,ts:toTimestamp(r.fecha,r.hora)}));
+  const tList=getLottoData(targetKey).map(r=>({...r,ts:toTimestamp(r.fecha,r.hora)}));
+  const windowHits={},windowWindows={},stepCounts={},lastHit={}; ANIMALITOS.forEach(a=>{windowHits[a.name]=0;windowWindows[a.name]=0;stepCounts[a.name]={};lastHit[a.name]=null;});
+  let evaluatedTriggers=0; const span=windowMode==="same_hour"?1:Math.max(1,Number(windowMode)||1); let tIdx=0;
+  oList.forEach(src=>{while(tIdx<tList.length&&tList[tIdx].ts<=src.ts)tIdx++; const slice=tList.slice(tIdx,tIdx+span); if(slice.length){evaluatedTriggers++;const seen=new Set();slice.forEach((it,k)=>{windowHits[it.animal]=(windowHits[it.animal]||0)+1;stepCounts[it.animal][k+1]=(stepCounts[it.animal][k+1]||0)+1;lastHit[it.animal]=`${it.fecha.slice(5)} ${formatHour(it.hora)}`;seen.add(it.animal);});seen.forEach(a=>windowWindows[a]=(windowWindows[a]||0)+1);}});
+  return {totalOriginTriggers:oList.length,evaluatedTriggers,windowHits,windowWindows,stepCounts,lastHit};
+}
 
-  const prevKey = sel.value;
-  const list = getLottoData();
-  weekBatchesCache = buildWeekBatches(list);
+function getCrossCandidatesForCurrentLotto(outTodaySet){
+  const originKey=document.getElementById("seqOriginLotto")?.value||"granjita", targetKey=currentLotto;
+  const effOrigin=originKey===targetKey?(currentLotto==="granjita"?"lotto":"granjita"):originKey;
+  const oList=getLottoData(effOrigin); if(!oList.length) return {items:[],metaLabel:""};
+  const trigger=(userPickedSeqAnimal&&document.getElementById("seqAnimalSelect")?.value)||oList[oList.length-1].animal;
+  const cross=computeCrossSequence(effOrigin,targetKey,trigger,document.getElementById("seqWindowSelect")?.value||"10",document.getElementById("seqHourFilter")?.value||"all");
+  if(!cross.evaluatedTriggers) return {items:[],metaLabel:""};
+  const items=Object.entries(cross.windowWindows).filter(([n,w])=>w>0&&!outTodaySet.has(n)).map(([n,w])=>{const a=findAnimalByName(n);if(!a)return null;const pct=w/cross.evaluatedTriggers*100;return{...a,isCross:true,crossPct:pct.toFixed(1),crossCount:`${w}/${cross.evaluatedTriggers}`,crossHits:cross.windowHits[n]||0,potentialScore:pct*1.6+(cross.windowHits[n]||0)*3.5};}).filter(Boolean).sort((a,b)=>b.potentialScore-a.potentialScore);
+  return {items,metaLabel:`${LOTTO_CONFIG[effOrigin].label} (${trigger}) → ${LOTTO_CONFIG[targetKey].label}`};
+}
 
-  if (badge) {
-    badge.textContent = `${weekBatchesCache.length} semana(s)`;
-  }
+function renderSavedTripleta(list,outTodaySet,stats,targetHour){
+  const container=document.getElementById("savedTripletaContainer"), badge=document.getElementById("savedTripBadge"), activeISO=getActiveJourneyDate(list);
+  if(!savedTripleta?.animals?.length){badge.textContent="Sin guardar";container.innerHTML=`<div class="btn-row">${lastGeneratedTripletaNames.length===3?`<button class="btn btn-green-sm" onclick="saveTripletaToStorage(lastGeneratedTripletaNames,'Tripleta del corte')">⚡ Guardar la del Corte</button>`:`<span style="font-size:0.76rem;color:var(--muted);">Usa "Manual & Tripleta" para guardar una.</span>`}</div>`;return;}
+  badge.textContent=`${savedTripleta.fecha}`;
+  container.innerHTML=`<div class="tripleta-card saved-box"><div class="tripleta-header"><b>${savedTripleta.animals.join(" - ")}</b><button class="btn btn-danger" style="padding:3px 8px;font-size:0.7rem;" onclick="clearSavedTripleta()">Borrar</button></div><div class="tripleta-animals">${savedTripleta.animals.slice(0,3).map(n=>{const a=findAnimalByName(n)||{num:"?",name:n,emoji:""};const ok=savedTripleta.loteria===currentLotto&&savedTripleta.fecha===activeISO&&outTodaySet.has(a.name);return `<div class="trip-box ${ok?"hit-ok":""}"><div class="num">${a.num}</div><div class="ani">${a.emoji} ${a.name}</div><span class="status-tag ${ok?"tag-hit":"tag-pend"}">${ok?"✅ SALIÓ":"⏳ FALTA"}</span></div>`;}).join("")}</div></div>`;
+}
+function saveTripletaToStorage(names,source){const clean=names.map(n=>findAnimalByName(n)?.name).filter(Boolean).slice(0,3);if(clean.length<3)return;savedTripleta={loteria:currentLotto,fecha:getActiveJourneyDate(getLottoData()),animals:clean,source};localStorage.setItem(SAVED_TRIPLETA_KEY,JSON.stringify(savedTripleta));renderPronostico();showToast("📌 Tripleta guardada");}
+function clearSavedTripleta(){savedTripleta=null;localStorage.removeItem(SAVED_TRIPLETA_KEY);renderPronostico();}
 
-  if (weekBatchesCache.length === 0) {
-    sel.innerHTML = `<option value="">Sin semanas cargadas</option>`;
-    return;
-  }
+function renderDayTripleta(list,outTodaySet){
+  const container=document.getElementById("dayTripletaContainer"), activeISO=getActiveJourneyDate(list), todayDraws=list.filter(r=>r.fecha===activeISO);
+  if(!todayDraws.length){lastGeneratedTripletaNames=[];container.innerHTML=`<div style="font-size:0.78rem;color:var(--muted);">Sin sorteos hoy.</div>`;return;}
+  const scores={}; ANIMALITOS.forEach(a=>scores[a.name]=0);
+  todayDraws.forEach(d=>computeSameDayWindowCalls(list,d.animal,WINDOW_SPAN).ranked.forEach((c,i)=>{if(!outTodaySet.has(c.name))scores[c.name]+=Number(c.pct)*1.4+(WINDOW_SPAN-i)*4.5;}));
+  const top3=ANIMALITOS.filter(a=>!outTodaySet.has(a.name)).map(a=>({...a,s:scores[a.name]||0})).sort((a,b)=>b.s-a.s).slice(0,3);
+  lastGeneratedTripletaNames=top3.map(x=>x.name);
+  container.innerHTML=`<div class="tripleta-card day-builder"><div class="tripleta-header"><b>Corte ${activeISO}</b><button class="btn btn-green-sm" style="padding:3px 8px;font-size:0.7rem;" onclick="saveTripletaToStorage(lastGeneratedTripletaNames,'Corte')">💾 Guardar</button></div><div class="tripleta-animals">${top3.map(x=>`<div class="trip-box"><div class="num">${x.num}</div><div class="ani">${x.emoji} ${x.name}</div></div>`).join("")}</div></div>`;
+}
 
-  sel.innerHTML = weekBatchesCache.map(w =>
-    `<option value="${w.key}">${w.label}</option>`
+function renderPronostico(){
+  const fullList=getLottoData(), sessionVal=getSelectedSessionDays(), list=getSessionFilteredList(fullList,sessionVal);
+  const top10El=document.getElementById("top10Container"), tripEl=document.getElementById("tripletasContainer"), lastBox=document.getElementById("lastResultBox"), outWrap=document.getElementById("todayOutWrap"), outPills=document.getElementById("todayOutPills"), activeISO=getActiveJourneyDate(fullList);
+  if(!fullList.length){lastBox.textContent="Sin datos";top10El.innerHTML="";return;}
+  const last=fullList[fullList.length-1], lastAni=findAnimalByName(last.animal)||{num:last.numero,emoji:""};
+  lastBox.textContent=`${lastAni.num} ${last.animal} (${last.fecha} • ${formatHour(last.hora)})`;
+  const targetHour=Number(document.getElementById("targetHourSelect").value);
+  document.getElementById("nextDrawLabel").textContent=`Para: ${formatHour(targetHour)} (${formatDateDisplay(activeISO)})`;
+  const outToday=fullList.filter(r=>r.fecha===activeISO&&Number(r.hora)<targetHour).map(r=>r.animal), outTodaySet=new Set(outToday);
+  if(outToday.length){outWrap.style.display="block";outPills.innerHTML=outToday.map(n=>`<span class="pill-out">${findAnimalByName(n)?.num||""} ${n}</span>`).join("");}else outWrap.style.display="none";
+  const stats=computeStats(list);
+  renderSameDayAndRedSection(); renderDayPattern(fullList,stats,activeISO,outTodaySet);
+  const dayPatternInfo=analyzeSameDayAndRedPattern(list,activeISO,currentLotto); renderRedForecastBox(dayPatternInfo,outTodaySet);
+
+  const repeatModeV3=document.getElementById("globalRepeatMode")?.value||"smart";
+  const evInfoV3=computeEveningRepeatV3();
+  const fusionV3=computeGlobalFusionBonus(fullList,stats,last,targetHour,activeISO,evInfoV3);
+  renderGlobalFusionUI(evInfoV3,fusionV3.grpTop5);
+
+  const viable=ANIMALITOS.filter(a=>{
+    const isOut=outTodaySet.has(a.name);
+    if(repeatModeV3==="block"&&isOut) return false;
+    const hHits=stats.hourFreq[a.name][targetHour]||0, s1=stats.next1Transitions[last.animal]?.[a.name]||0, s2=stats.next2Transitions[last.animal]?.[a.name]||0, s3=stats.next3Transitions[last.animal]?.[a.name]||0;
+    const ratio=(stats.delays[a.name]||0)/Math.max(stats.avgIntervals[a.name]||38,1);
+    const hasSignal=ratio>=0.75||hHits>=2||(s1+s2+s3)>=2||(fusionV3.bonusMap[a.name]||0)>0;
+    if(!hasSignal) return false;
+    const isOutPen=(repeatModeV3==="smart"&&isOut&&!(targetHour===17||targetHour===18))?28:0;
+    const rawScore=Math.min(ratio,2.3)*40+hHits*11+(s1*15+s2*7+s3*4)+(stats.freq[a.name]/Math.max(stats.total,1))*120+(fusionV3.bonusMap[a.name]||0)-isOutPen;
+    a._tmp={score:rawScore,delay:stats.delays[a.name],hHits,s1,s2,s3,reasons:fusionV3.reasonMap[a.name]||[]};
+    return true;
+  }).map(a=>({...a,isCross:false,...a._tmp})).sort((a,b)=>b.score-a.score);
+
+  const top7=viable.slice(0,7), used=new Set(top7.map(x=>x.name));
+  const cross3=getCrossCandidatesForCurrentLotto(outTodaySet).items.filter(c=>!used.has(c.name)).slice(0,3);
+  cross3.forEach(c=>used.add(c.name));
+  const combined=[...top7,...cross3,...viable.filter(v=>!used.has(v.name))].slice(0,10);
+  const maxS=top7[0]?.score||combined[0]?.score||1;
+
+  top10El.innerHTML=combined.map((item,i)=>item.isCross
+    ? `<div class="pred-item cross-pick"><div class="pred-left"><div class="pred-rank">${i+1}</div><div><div><span class="pred-num">${item.num}</span> <span class="pred-name">${item.emoji} ${item.name}</span><span class="pred-tag">🔗 Cruce</span></div><div class="pred-meta">Cruce: ${item.crossPct}% (${item.crossCount})</div></div></div><div class="pred-score">${item.crossPct}%</div></div>`
+    : `<div class="pred-item ${i===0?"rank-1":""}"><div class="pred-left"><div class="pred-rank">${i+1}</div><div><div><span class="pred-num">${item.num}</span> <span class="pred-name">${item.emoji} ${item.name}</span></div><div class="pred-meta">Atr: ${item.delay} • Hora: ${item.hHits}x${item.reasons.length?` • ${item.reasons.slice(0,2).join(", ")}`:""}</div></div></div><div class="pred-score">${Math.min(96,Math.max(52,Math.round(item.score/maxS*92)))}%</div></div>`
   ).join("");
 
-  if (prevKey && weekBatchesCache.some(w => w.key === prevKey)) {
-    sel.value = prevKey;
-  } else {
-    sel.value = weekBatchesCache[0].key;
+  renderDayTripleta(fullList,outTodaySet); renderSavedTripleta(fullList,outTodaySet,stats,targetHour);
+  if(combined.length>=3){
+    const tList=[["Tripleta #1 • Punta Top",[combined[0],combined[1],combined[2]]],["Tripleta #2 • Mixta",[combined[0],combined[3]||combined[1],combined[4]||combined[2]]]];
+    tripEl.innerHTML=tList.map(([title,items])=>`<div class="tripleta-card"><div class="tripleta-header"><b>${title}</b><button class="btn btn-dark" style="padding:3px 8px;font-size:0.7rem;" onclick="copiarTexto('${items.map(x=>`${x.num} ${x.name}`).join(" - ")}')">Copiar</button></div><div class="tripleta-animals">${items.map(x=>`<div class="trip-box"><div class="num">${x.num}</div><div class="ani">${x.emoji} ${x.name}</div></div>`).join("")}</div></div>`).join("");
   }
 }
 
-function shiftWeek(delta) {
-  const sel = document.getElementById("weekBatchSelect");
-  if (!sel || weekBatchesCache.length === 0) return;
-  const idx = weekBatchesCache.findIndex(w => w.key === sel.value);
-  const nextIdx = idx + delta;
-  if (nextIdx >= 0 && nextIdx < weekBatchesCache.length) {
-    sel.value = weekBatchesCache[nextIdx].key;
-    renderWeeklyMatrix();
-  }
-}
-
-function renderWeeklyMatrix() {
-  const container = document.getElementById("weekMatrixContainer");
-  if (!container) return;
-
-  populateWeekSelect();
-
-  if (weekBatchesCache.length === 0) {
-    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">No hay sorteos cargados para armar la vista semanal.</div>`;
-    return;
-  }
-
-  const selKey = document.getElementById("weekBatchSelect")?.value || weekBatchesCache[0].key;
-  const weekObj = weekBatchesCache.find(w => w.key === selKey) || weekBatchesCache[0];
-  const hours = LOTTO_CONFIG[currentLotto].hours;
-
-  const lookup = new Map();
-  weekObj.items.forEach(r => {
-    lookup.set(`${r.fecha}|${Number(r.hora)}`, r);
-  });
-
-  const headerCells = weekObj.dates.map(d => {
-    const dt = new Date(d + "T12:00:00");
-    const dayShort = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][dt.getDay()] || "";
-    return `<th>${dayShort}<br><span style="font-weight:600;color:var(--blue);font-size:0.66rem;">${d}</span></th>`;
-  }).join("");
-
-  const bodyRows = hours.map(h => {
-    const tds = weekObj.dates.map(d => {
-      const rec = lookup.get(`${d}|${Number(h)}`);
-      if (!rec) {
-        return `<td><span class="cell-empty">·</span></td>`;
-      }
-      const aniObj = findAnimalByName(rec.animal) || { num: rec.numero, emoji: "", name: rec.animal };
-      return `
-        <td>
-          <div class="cell-chip" title="Toca para eliminar si está mal fechado"
-               onclick="confirmarBorrarCelda('${rec.loteria}','${rec.fecha}',${rec.hora},'${aniObj.num} ${aniObj.name}')">
-            <span class="cell-num">${aniObj.num}</span>
-            <span class="cell-ani">${aniObj.emoji} ${aniObj.name}</span>
-          </div>
-        </td>
-      `;
-    }).join("");
-
-    return `
-      <tr>
-        <td class="hour-cell">${formatShortHour(h)}</td>
-        ${tds}
-      </tr>
-    `;
-  }).join("");
-
-  container.innerHTML = `
-    <div class="week-scroll">
-      <table class="week-matrix">
-        <thead>
-          <tr>
-            <th class="hour-col">Horario</th>
-            ${headerCells}
-          </tr>
-        </thead>
-        <tbody>${bodyRows}</tbody>
-      </table>
-    </div>
-    <div style="font-size:0.68rem;color:var(--muted);margin-top:6px;">
-      * Desliza horizontalmente para ver todos los días de la semana. Toca cualquier animal si necesitas borrar un sorteo fuera de lugar.
-    </div>
-  `;
-}
-
-function confirmarBorrarCelda(loteria, fecha, hora, label) {
-  if (!confirm(`¿Eliminar ${label} del ${fecha} a las ${formatHour(hora)}?`)) return;
-  eliminarRegistro(loteria, fecha, hora);
-}
-
-// ============================================================
-// AUDITORÍA DE DUPLICADOS IDÉNTICOS Y CONFLICTOS DISTINTOS
-// ============================================================
-function auditarBaseDeDatos(showBanner = true) {
-  const groups = new Map();
-  let mergedIdentical = 0;
-
-  db.forEach(r => {
-    const lot = String(r.loteria || currentLotto).toLowerCase();
-    const fecha = String(r.fecha || "").trim();
-    const hora = Number(r.hora);
-    const aniObj = findAnimalByName(r.animal) || findAnimalByNum(r.numero);
-    if (!fecha || isNaN(hora) || !aniObj) return;
-
-    const slotKey = `${lot}|${fecha}|${hora}`;
-    if (!groups.has(slotKey)) {
-      groups.set(slotKey, {
-        loteria: lot,
-        fecha,
-        hora,
-        animalsMap: new Map()
-      });
-    }
-
-    const grp = groups.get(slotKey);
-    if (grp.animalsMap.has(aniObj.name)) {
-      mergedIdentical++;
-    } else {
-      grp.animalsMap.set(aniObj.name, {
-        loteria: lot,
-        fecha,
-        hora,
-        numero: aniObj.num,
-        animal: aniObj.name
-      });
-    }
-  });
-
-  const cleanDB = [];
-  const conflicts = [];
-
-  groups.forEach(grp => {
-    const distinctAnimals = Array.from(grp.animalsMap.values());
-    if (distinctAnimals.length === 1) {
-      cleanDB.push(distinctAnimals[0]);
-    } else if (distinctAnimals.length > 1) {
-      cleanDB.push(distinctAnimals[0]);
-      conflicts.push({
-        loteria: grp.loteria,
-        fecha: grp.fecha,
-        hora: grp.hora,
-        candidates: distinctAnimals
-      });
-    }
-  });
-
-  if (mergedIdentical > 0) {
-    db = cleanDB;
-    saveDB();
-    syncManualDateToJourney();
-    populateHourSelects();
-    renderAll();
-  }
-
-  lastConflicts = conflicts;
-  const subEl = document.getElementById("auditStatusSub");
-  const boxEl = document.getElementById("auditResultBox");
-
-  if (subEl) {
-    subEl.textContent = `${conflicts.length} conflicto(s) • ${mergedIdentical} duplicado(s) unidos`;
-  }
-
-  if (!boxEl) return;
-
-  if (conflicts.length === 0) {
-    boxEl.innerHTML = `
-      <div class="audit-box">
-        ✅ Revisión completa: se unieron <b>${mergedIdentical}</b> duplicado(s) idéntico(s) y no se encontraron horarios con animales distintos.
-      </div>
-    `;
-    if (showBanner) {
-      showToast(`✅ Unidos ${mergedIdentical} duplicados • 0 conflictos distintos`);
-    }
-    return;
-  }
-
-  boxEl.innerHTML = `
-    <div class="audit-box">
-      ⚠️ Se unieron <b>${mergedIdentical}</b> duplicado(s) idéntico(s) y se detectaron <b>${conflicts.length}</b> horario(s) con <b>animales distintos</b>. Elige cuál dejar en cada uno:
-      ${conflicts.map((c, cIdx) => {
-        const lotLabel = LOTTO_CONFIG[c.loteria]?.label || c.loteria;
-        return `
-          <div class="conflict-item">
-            <div class="conflict-head">${lotLabel} • ${c.fecha} • ${formatHour(c.hora)}</div>
-            <div class="conflict-options">
-              ${c.candidates.map(cand => {
-                const aObj = findAnimalByName(cand.animal) || { emoji: "" };
-                return `
-                  <button class="btn btn-dark" style="padding:5px 9px;font-size:0.72rem;"
-                    onclick="resolverConflicto('${c.loteria}','${c.fecha}',${c.hora},'${cand.animal}')">
-                    Dejar ${cand.numero} ${aObj.emoji} ${cand.animal}
-                  </button>
-                `;
-              }).join("")}
-              <button class="btn btn-danger" style="padding:5px 9px;font-size:0.72rem;"
-                onclick="eliminarRegistro('${c.loteria}','${c.fecha}',${c.hora}); setTimeout(() => auditarBaseDeDatos(false), 60);">
-                Borrar horario (${cIdx + 1})
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
-
-  if (showBanner) {
-    showToast(`⚠️ Encontrados ${conflicts.length} conflictos con animales distintos`);
-  }
-}
-
-function resolverConflicto(loteria, fecha, hora, chosenAnimalName) {
-  const aniObj = findAnimalByName(chosenAnimalName);
-  if (!aniObj) return;
-  db = db.filter(r => !(r.loteria === loteria && r.fecha === fecha && Number(r.hora) === Number(hora)));
-  db.push({
-    loteria,
-    fecha,
-    hora: Number(hora),
-    numero: aniObj.num,
-    animal: aniObj.name
-  });
-  saveDB();
-  syncManualDateToJourney();
-  populateHourSelects();
-  renderAll();
-  auditarBaseDeDatos(false);
-  showToast(`✅ Dejado ${aniObj.num} ${aniObj.name} (${fecha} • ${formatHour(hora)})`);
-}
-
-function saveTripletaToStorage(namesArr, sourceLabel) {
-  const cleanNames = namesArr
-    .map(n => findAnimalByName(n)?.name)
-    .filter(Boolean)
-    .slice(0, 3);
-
-  if (cleanNames.length < 3) {
-    showToast("Selecciona 3 animales válidos para guardar");
-    return;
-  }
-
-  const activeDate = getActiveJourneyDate(getLottoData());
-
-  savedTripleta = {
-    loteria: currentLotto,
-    fecha: activeDate,
-    animals: cleanNames,
-    source: sourceLabel || "Tripleta guardada",
-    savedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  };
-  localStorage.setItem(SAVED_TRIPLETA_KEY, JSON.stringify(savedTripleta));
-  renderPronostico();
-  showToast(`📌 Tripleta guardada: ${cleanNames.join(" - ")}`);
-}
-
-function clearSavedTripleta() {
-  savedTripleta = null;
-  localStorage.removeItem(SAVED_TRIPLETA_KEY);
-  renderPronostico();
-  showToast("Tripleta guardada eliminada");
-}
-
-function updateCounters() {
-  const list = getLottoData();
-  document.getElementById("totalCount").textContent = list.length + " (" + db.length + " total)";
-}
-
-function getLottoData(lottoKey = currentLotto) {
-  return db
-    .filter(r => r.loteria === lottoKey)
-    .sort((a, b) => {
-      if (a.fecha !== b.fecha) return a.fecha.localeCompare(b.fecha);
-      return Number(a.hora) - Number(b.hora);
-    });
-}
-
-function syncCrossPairWithCurrentLotto() {
-  const originEl = document.getElementById("seqOriginLotto");
-  const targetEl = document.getElementById("seqTargetLotto");
-  if (currentLotto === "granjita") {
-    originEl.value = "granjita";
-    targetEl.value = "lotto";
-  } else if (currentLotto === "lotto") {
-    originEl.value = "granjita";
-    targetEl.value = "lotto";
-  } else {
-    originEl.value = "ruleta";
-    targetEl.value = "lotto";
-  }
-  userPickedSeqAnimal = false;
-  syncSeqAnimalToLatestOrigin();
-}
-
-function syncSeqAnimalToLatestOrigin() {
-  const originKey = document.getElementById("seqOriginLotto").value;
-  const list = getLottoData(originKey);
-  if (list.length > 0 && !userPickedSeqAnimal) {
-    const last = list[list.length - 1];
-    const found = findAnimalByName(last.animal);
-    if (found) {
-      document.getElementById("seqAnimalSelect").value = found.name;
-    }
-  }
-}
-
-function onSeqConfigChange(originChanged) {
-  if (originChanged) {
-    userPickedSeqAnimal = false;
-    syncSeqAnimalToLatestOrigin();
-  }
-  renderSecuencias();
-  renderPronostico();
-}
-
-function setLotto(lottoKey) {
-  currentLotto = lottoKey;
-  top5RotationOffset = 0;
-  document.querySelectorAll(".lotto-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.lotto === lottoKey);
-  });
-  document.getElementById("manualLottoTag").textContent = LOTTO_CONFIG[lottoKey].label;
-  syncManualDateToJourney();
-  populateHourSelects();
-  syncCrossPairWithCurrentLotto();
-  updateCounters();
-  renderAll();
-}
-
-function showTab(tabName, btnEl) {
-  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-  document.getElementById("sec-" + tabName).classList.add("active");
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-  if (btnEl) btnEl.classList.add("active");
-  if (tabName === "cargar") {
-    syncManualDateToJourney();
-    populateHourSelects();
-  }
-  if (tabName === "secuencias") {
-    syncSeqAnimalToLatestOrigin();
-  }
-  renderAll();
-}
-
-function populateAnimalSelects() {
-  const selects = ["animalSelect", "seqAnimalSelect", "manAnimal"];
-  selects.forEach(id => {
-    const sel = document.getElementById(id);
-    sel.innerHTML = ANIMALITOS.map(a =>
-      `<option value="${a.name}">${a.num} - ${a.emoji} ${a.name}</option>`
-    ).join("");
-  });
-  populateBuilderSelects();
-  document.getElementById("seqAnimalSelect").addEventListener("change", () => {
-    userPickedSeqAnimal = true;
-    onSeqConfigChange(false);
+function populateAnimalSelects(){
+  ["animalSelect","seqAnimalSelect","manAnimal","bTrip1","bTrip2","bTrip3"].forEach((id,idx)=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.innerHTML=ANIMALITOS.map((a,i)=>`<option value="${a.name}" ${id.startsWith("bTrip")&&i===idx?"selected":""}>${a.num} - ${a.emoji} ${a.name}</option>`).join("");
   });
 }
+function populateHourSelects(){
+  const hours=LOTTO_CONFIG[currentLotto].hours, html=hours.map(h=>`<option value="${h}">${formatHour(h)}</option>`).join("");
+  document.getElementById("manHora").innerHTML=html; document.getElementById("targetHourSelect").innerHTML=html; document.getElementById("probHourSelect").innerHTML=html;
+  const list=getLottoData(), td=list.filter(r=>r.fecha===getActiveJourneyDate(list));
+  if(td.length){const idx=hours.indexOf(Number(td[td.length-1].hora)); const nh=hours[(idx+1)%hours.length]; document.getElementById("targetHourSelect").value=nh; document.getElementById("manHora").value=nh;}
+}
+function setLotto(k){ currentLotto=k; top5RotationOffset=0; document.querySelectorAll(".lotto-btn").forEach(b=>b.classList.toggle("active",b.dataset.lotto===k)); document.getElementById("manualLottoTag").textContent=LOTTO_CONFIG[k].label; syncManualDateToJourney(); populateHourSelects(); updateCounters(); renderAll(); }
+function showTab(t,btn){ document.querySelectorAll(".section").forEach(s=>s.classList.remove("active")); document.getElementById("sec-"+t).classList.add("active"); document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active")); if(btn)btn.classList.add("active"); renderAll(); }
+function onSeqConfigChange(o){ if(o)userPickedSeqAnimal=false; renderSecuencias(); renderPronostico(); }
 
-function populateHourSelects() {
-  const hours = LOTTO_CONFIG[currentLotto].hours;
-  const html = hours.map(h => `<option value="${h}">${formatHour(h)}</option>`).join("");
-  document.getElementById("manHora").innerHTML = html;
-  document.getElementById("targetHourSelect").innerHTML = html;
+function renderManualBuilderTab(){
+  const full=getLottoData(), list=getSessionFilteredList(full), stats=computeStats(list);
+  const chosen=[document.getElementById("bTrip1").value,document.getElementById("bTrip2").value,document.getElementById("bTrip3").value];
+  document.getElementById("builderTripletaTable").innerHTML=`<div class="league-note"><b>Seleccionados:</b> ${chosen.map(n=>{const a=findAnimalByName(n);return `${a?.num||""} ${a?.emoji||""} ${n}`;}).join(" • ")}</div>`;
+  const ranked=[...ANIMALITOS].map(a=>({...a,delay:stats.delays[a.name]||0})).sort((a,b)=>b.delay-a.delay);
+  const off=top5RotationOffset%ranked.length; const top5=[...ranked.slice(off),...ranked.slice(0,off)].slice(0,5);
+  document.getElementById("top5StrengthContainer").innerHTML=top5.map((x,i)=>`<div class="pred-item ${i===0?"rank-1":""}" style="margin-bottom:6px;"><div class="pred-left"><div class="pred-rank">${off+i+1}</div><div><span class="pred-num">${x.num}</span> <b>${x.emoji} ${x.name}</b></div></div><div class="pred-score">Atr: ${x.delay}</div></div>`).join("");
+  document.getElementById("allAnimals11Map").innerHTML=ANIMALITOS.slice(0,12).map(a=>{const info=computeSameDayWindowCalls(list,a.name,WINDOW_SPAN);return `<div class="tripleta-card" style="padding:8px;margin-bottom:6px;"><b>${a.num} ${a.emoji} ${a.name}</b>: ${info.ranked.slice(0,5).map(x=>`${x.name} (${x.pct}%)`).join(", ")||"—"}</div>`;}).join("");
+}
+function saveBuilderTripleta(){ saveTripletaToStorage([document.getElementById("bTrip1").value,document.getElementById("bTrip2").value,document.getElementById("bTrip3").value],"Armador Manual"); }
+function copyBuilderTripleta(){ copiarTexto([document.getElementById("bTrip1").value,document.getElementById("bTrip2").value,document.getElementById("bTrip3").value].join(" - ")); }
+function clearBuilderTripleta(){ renderManualBuilderTab(); }
 
-  const prevProbH = Number(document.getElementById("probHourSelect").value);
-  document.getElementById("probHourSelect").innerHTML = html;
-
-  const list = getLottoData();
-  const activeISO = getActiveJourneyDate(list);
-  const journeyDraws = list.filter(r => r.fecha === activeISO);
-
-  if (journeyDraws.length > 0) {
-    const lastJourneyDraw = journeyDraws[journeyDraws.length - 1];
-    const idx = hours.indexOf(Number(lastJourneyDraw.hora));
-    const nextH = (idx >= 0 && idx < hours.length - 1) ? hours[idx + 1] : hours[0];
-    document.getElementById("targetHourSelect").value = nextH;
-    document.getElementById("manHora").value = nextH;
-    if (!hours.includes(prevProbH)) {
-      document.getElementById("probHourSelect").value = nextH;
-    } else {
-      document.getElementById("probHourSelect").value = prevProbH;
-    }
-  } else {
-    document.getElementById("targetHourSelect").value = hours[0];
-    document.getElementById("manHora").value = hours[0];
-    if (!hours.includes(prevProbH)) {
-      document.getElementById("probHourSelect").value = hours[0];
-    } else {
-      document.getElementById("probHourSelect").value = prevProbH;
-    }
-  }
+function renderAnimalStats(){
+  const list=getLottoData(), name=document.getElementById("animalSelect").value, matches=list.filter(r=>r.animal===name);
+  document.getElementById("stTotal").textContent=matches.length; document.getElementById("animalTotalBadge").textContent=`${matches.length}/${list.length}`;
+  document.getElementById("probObserved").textContent=`${list.length?(matches.length/list.length*100).toFixed(2):"0.00"}%`;
+  const hours=LOTTO_CONFIG[currentLotto].hours, byH={}; hours.forEach(h=>byH[h]=0); matches.forEach(r=>byH[r.hora]=(byH[r.hora]||0)+1);
+  const maxH=Math.max(...Object.values(byH),1);
+  document.getElementById("hourChart").innerHTML=hours.map(h=>`<div class="bar-col"><div class="bar-val">${byH[h]}</div><div class="bar-fill" style="height:${Math.round(byH[h]/maxH*100)}%;"></div><div class="bar-lbl">${h}h</div></div>`).join("");
 }
 
-// ============================================================
-// IMPORTACIÓN JSON & CARGA MANUAL CON DETECTOR DE CONFLICTOS
-// ============================================================
-function importarLoteJSON() {
-  const raw = document.getElementById("jsonInput").value.trim();
-  if (!raw) {
-    showToast("Pega primero el bloque JSON");
-    return;
-  }
-  let arr;
-  try {
-    arr = JSON.parse(raw);
-    if (!Array.isArray(arr)) throw new Error("Debe ser un array [...]");
-  } catch (e) {
-    alert("Error en formato JSON: " + e.message);
-    return;
-  }
-
-  const existingBySlot = new Map();
-  db.forEach(r => {
-    const key = `${r.loteria}|${r.fecha}|${Number(r.hora)}`;
-    if (!existingBySlot.has(key)) existingBySlot.set(key, []);
-    existingBySlot.get(key).push(r.animal);
-  });
-
-  let added = 0;
-  let mergedSame = 0;
-  let skippedInvalid = 0;
-  const importedConflicts = [];
-
-  arr.forEach(item => {
-    const lot = (item.loteria || currentLotto).toLowerCase();
-    const fecha = String(item.fecha || "").trim();
-    const hora = Number(item.hora);
-    let aniObj = findAnimalByName(item.animal);
-    if (!aniObj && item.numero !== undefined && item.numero !== "") {
-      aniObj = findAnimalByNum(item.numero);
-    }
-    if (!fecha || isNaN(hora) || !aniObj) {
-      skippedInvalid++;
-      return;
-    }
-    if (lot === "ruleta" && hora < 9) {
-      skippedInvalid++;
-      return;
-    }
-
-    const key = `${lot}|${fecha}|${hora}`;
-    const existingAnimals = existingBySlot.get(key) || [];
-
-    if (existingAnimals.includes(aniObj.name)) {
-      mergedSame++;
-      return;
-    }
-
-    db.push({
-      loteria: lot,
-      fecha: fecha,
-      hora: hora,
-      numero: aniObj.num,
-      animal: aniObj.name
-    });
-
-    if (existingAnimals.length > 0) {
-      importedConflicts.push({
-        lot,
-        fecha,
-        hora,
-        prev: existingAnimals.join(", "),
-        nuevo: `${aniObj.num} ${aniObj.name}`
-      });
-    }
-
-    existingAnimals.push(aniObj.name);
-    existingBySlot.set(key, existingAnimals);
-    added++;
-  });
-
-  saveDB();
-  top5RotationOffset = 0;
-  document.getElementById("jsonInput").value = "";
-  syncManualDateToJourney();
-  populateHourSelects();
-  userPickedSeqAnimal = false;
-  syncSeqAnimalToLatestOrigin();
-  renderAll();
-
-  if (importedConflicts.length > 0) {
-    auditarBaseDeDatos(false);
-    const sample = importedConflicts[0];
-    alert(
-      `⚠️ Se detectaron ${importedConflicts.length} horario(s) con animales distintos al cargar el JSON.\n\n` +
-      `Ejemplo: ${sample.lot} • ${sample.fecha} • ${formatHour(sample.hora)} → ya existía "${sample.prev}" y llegó "${sample.nuevo}".\n\n` +
-      `Revisa el "Detector de Duplicados y Conflictos" en Cargar / JSON para elegir cuál conservar.`
-    );
-  } else {
-    showToast(`✅ Agregados: ${added} | Iguales unidos: ${mergedSame} | Inválidos: ${skippedInvalid}`);
-  }
-}
-
-function agregarManual() {
-  const fecha = document.getElementById("manFecha").value;
-  const hora = Number(document.getElementById("manHora").value);
-  const animalName = document.getElementById("manAnimal").value;
-  const aniObj = findAnimalByName(animalName);
-
-  if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !aniObj) {
-    showToast("Selecciona una fecha válida y un animal");
-    return;
-  }
-
-  db = db.filter(r => !(r.loteria === currentLotto && r.fecha === fecha && Number(r.hora) === hora));
-  db.push({
-    loteria: currentLotto,
-    fecha: fecha,
-    hora: hora,
-    numero: aniObj.num,
-    animal: aniObj.name
-  });
-
-  saveDB();
-  top5RotationOffset = 0;
-  populateHourSelects();
-  userPickedSeqAnimal = false;
-  syncSeqAnimalToLatestOrigin();
-  renderAll();
-  showToast(`✅ Guardado: ${aniObj.num} ${aniObj.name} (${formatDateDisplay(fecha)} • ${formatHour(hora)})`);
-}
-
-function eliminarRegistro(loteria, fecha, hora) {
-  db = db.filter(r => !(r.loteria === loteria && r.fecha === fecha && Number(r.hora) === Number(hora)));
-  saveDB();
-  syncManualDateToJourney();
-  populateHourSelects();
-  renderAll();
-  showToast("Registro eliminado");
-}
-
-function exportarRespaldo() {
-  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `respaldo_animalitos_${getActiveJourneyDate(getLottoData())}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast("Respaldo descargado");
-}
-
-function restaurarArchivo(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    document.getElementById("jsonInput").value = ev.target.result;
-    importarLoteJSON();
-  };
-  reader.readAsText(file);
-}
-
-function borrarTodo() {
-  if (!confirm("⚠️ ¿Seguro que quieres borrar TODOS los registros guardados en el navegador?")) return;
-  if (!confirm("Confirma por segunda vez: se vaciará la base de datos local.")) return;
-  db = [];
-  localStorage.removeItem(STORAGE_KEY);
-  updateCounters();
-  syncManualDateToJourney();
-  populateHourSelects();
-  renderAll();
-  showToast("Base de datos borrada por completo");
-}
-
-// ============================================================
-// MOTOR ESTADÍSTICO: PRONÓSTICOS (+1, +2, +3), VENTANA 10 SORTEOS Y TRIPLETAS
-// ============================================================
-function computeStats(list) {
-  const total = list.length;
-  const freq = {};
-  const hourFreq = {};
-  const lastIdx = {};
-  const next1Transitions = {};
-  const next2Transitions = {};
-  const next3Transitions = {};
-
-  ANIMALITOS.forEach(a => {
-    freq[a.name] = 0;
-    hourFreq[a.name] = {};
-    lastIdx[a.name] = -1;
-    next1Transitions[a.name] = {};
-    next2Transitions[a.name] = {};
-    next3Transitions[a.name] = {};
-  });
-
-  list.forEach((r, idx) => {
-    if (freq[r.animal] !== undefined) {
-      freq[r.animal]++;
-      hourFreq[r.animal][r.hora] = (hourFreq[r.animal][r.hora] || 0) + 1;
-      lastIdx[r.animal] = idx;
-    }
-
-    const originName = r.animal;
-    if (next1Transitions[originName]) {
-      if (idx + 1 < list.length) {
-        const n1 = list[idx + 1].animal;
-        next1Transitions[originName][n1] = (next1Transitions[originName][n1] || 0) + 1;
-      }
-      if (idx + 2 < list.length) {
-        const n2 = list[idx + 2].animal;
-        next2Transitions[originName][n2] = (next2Transitions[originName][n2] || 0) + 1;
-      }
-      if (idx + 3 < list.length) {
-        const n3 = list[idx + 3].animal;
-        next3Transitions[originName][n3] = (next3Transitions[originName][n3] || 0) + 1;
-      }
-    }
-  });
-
-  const delays = {};
-  const avgIntervals = {};
-  ANIMALITOS.forEach(a => {
-    delays[a.name] = lastIdx[a.name] === -1 ? total : (total - 1 - lastIdx[a.name]);
-    avgIntervals[a.name] = freq[a.name] > 1 ? (total / freq[a.name]) : 38;
-  });
-
-  return {
-    total,
-    freq,
-    hourFreq,
-    delays,
-    avgIntervals,
-    next1Transitions,
-    next2Transitions,
-    next3Transitions
-  };
-}
-
-function getAnimalNumberValue(numStr) {
-  if (numStr === "00") return -1;
-  return Number(numStr);
-}
-
-function renderDayPattern(list, stats, activeISO, outTodaySet) {
-  const banner = document.getElementById("dayPatternBanner");
-  if (!banner) return;
-
-  const todayDraws = list.filter(r => r.fecha === activeISO);
-  if (todayDraws.length === 0) {
-    banner.innerHTML = `Sin sorteos registrados en <b>${formatDateDisplay(activeISO)}</b> para detectar tendencia del día.`;
-    return;
-  }
-
-  const sortedFreqs = ANIMALITOS.map(a => stats.freq[a.name] || 0).sort((a, b) => a - b);
-  const medianFreq = sortedFreqs[Math.floor(sortedFreqs.length / 2)] || 0;
-
-  let lowFreqCount = 0;
-  let evenCount = 0;
-  let lowRangeCount = 0;
-  let highRangeCount = 0;
-
-  todayDraws.forEach(r => {
-    const aObj = findAnimalByName(r.animal);
-    const f = stats.freq[r.animal] || 0;
-    if (f <= medianFreq) lowFreqCount++;
-
-    if (aObj) {
-      const val = getAnimalNumberValue(aObj.num);
-      if (val >= 0 && val % 2 === 0) evenCount++;
-      if (val >= 1 && val <= 18) lowRangeCount++;
-      if (val >= 19 && val <= 36) highRangeCount++;
-    }
-  });
-
-  const n = todayDraws.length;
-  const oddCount = n - evenCount;
-  const clues = [];
-  let matchingPool = [];
-
-  if (lowFreqCount >= Math.ceil(n * 0.6)) {
-    clues.push(`están saliendo <b>animales de baja frecuencia</b> (${lowFreqCount}/${n} sorteos)`);
-    matchingPool = ANIMALITOS.filter(a =>
-      !outTodaySet.has(a.name) && (stats.freq[a.name] || 0) <= medianFreq
-    );
-  } else if (evenCount >= Math.ceil(n * 0.65)) {
-    clues.push(`predominan los <b>números pares</b> (${evenCount}/${n} sorteos)`);
-    matchingPool = ANIMALITOS.filter(a => {
-      if (outTodaySet.has(a.name)) return false;
-      const v = getAnimalNumberValue(a.num);
-      return v >= 0 && v % 2 === 0;
-    });
-  } else if (oddCount >= Math.ceil(n * 0.65)) {
-    clues.push(`predominan los <b>números impares</b> (${oddCount}/${n} sorteos)`);
-    matchingPool = ANIMALITOS.filter(a => {
-      if (outTodaySet.has(a.name)) return false;
-      const v = getAnimalNumberValue(a.num);
-      return v > 0 && v % 2 === 1;
-    });
-  } else if (highRangeCount >= Math.ceil(n * 0.6)) {
-    clues.push(`cargados hacia la <b>zona alta 19–36</b> (${highRangeCount}/${n} sorteos)`);
-    matchingPool = ANIMALITOS.filter(a => {
-      if (outTodaySet.has(a.name)) return false;
-      const v = getAnimalNumberValue(a.num);
-      return v >= 19 && v <= 36;
-    });
-  } else if (lowRangeCount >= Math.ceil(n * 0.6)) {
-    clues.push(`cargados hacia la <b>zona baja 01–18</b> (${lowRangeCount}/${n} sorteos)`);
-    matchingPool = ANIMALITOS.filter(a => {
-      if (outTodaySet.has(a.name)) return false;
-      const v = getAnimalNumberValue(a.num);
-      return v >= 1 && v <= 18;
-    });
-  } else {
-    clues.push(`la jornada va <b>mixta / repartida</b> (${lowFreqCount}/${n} baja freq., ${evenCount} pares / ${oddCount} impares)`);
-    matchingPool = ANIMALITOS.filter(a => !outTodaySet.has(a.name) && (stats.freq[a.name] || 0) <= medianFreq);
-  }
-
-  const picks = matchingPool
-    .sort((a, b) => (stats.delays[b.name] || 0) - (stats.delays[a.name] || 0))
-    .slice(0, 5)
-    .map(a => `${a.num} ${a.name}`);
-
-  banner.innerHTML =
-    `<b>Lectura del día (${n} sorteos):</b> hoy ${clues.join(" y ")}. ` +
-    (picks.length > 0 ? `Afinidad pendiente: <b>${picks.join(", ")}</b>.` : "");
-}
-
-function analyzeDeepPatterns(list) {
-  const alerts = [];
-  const findings = [];
-
-  if (!Array.isArray(list) || list.length < 8) {
-    return { alerts, findings };
-  }
-
-  const mid = Math.floor(list.length / 2);
-  const halves = [list.slice(0, mid), list.slice(mid)];
-
-  function mapNext1(arr) {
-    const counts = {};
-    const totals = {};
-    for (let i = 0; i < arr.length - 1; i++) {
-      const a = arr[i].animal;
-      const b = arr[i + 1].animal;
-      if (!counts[a]) counts[a] = {};
-      counts[a][b] = (counts[a][b] || 0) + 1;
-      totals[a] = (totals[a] || 0) + 1;
-    }
-    return { counts, totals };
-  }
-
-  const h1 = mapNext1(halves[0]);
-  const h2 = mapNext1(halves[1]);
-
-  ANIMALITOS.forEach(a => {
-    const t = a.name;
-    const n1 = h1.totals[t] || 0;
-    const n2 = h2.totals[t] || 0;
-    if (n1 >= 3 && n2 >= 3) {
-      const top1 = Object.entries(h1.counts[t] || {}).sort((x, y) => y[1] - x[1])[0];
-      const top2 = Object.entries(h2.counts[t] || {}).sort((x, y) => y[1] - x[1])[0];
-      if (top1 && top2 && top1[0] !== top2[0]) {
-        const pct1 = Math.round((top1[1] / n1) * 100);
-        const pct2 = Math.round((top2[1] / n2) * 100);
-        alerts.push(`Cambio tras <b>${t}</b>: antes <b>${top1[0]}</b> (${pct1}%) → ahora <b>${top2[0]}</b> (${pct2}%).`);
-        findings.push({
-          type: "Cambio de sucesor",
-          title: `Tras ${t}: ${top1[0]} (${pct1}%) → ${top2[0]} (${pct2}%)`,
-          detail: `Tramo previo (${n1} sal.) vs. tramo reciente (${n2} sal.)`,
-          weight: top1[1] + top2[1]
-        });
-      }
-    }
-  });
-
-  const deltas = [];
-  for (let i = 1; i < list.length; i++) {
-    const idxPrev = getOfficialIndex(list[i - 1].animal);
-    const idxCur = getOfficialIndex(list[i].animal);
-    if (idxPrev >= 0 && idxCur >= 0) {
-      deltas.push({
-        idx: i,
-        delta: idxCur - idxPrev,
-        fecha: list[i].fecha,
-        hora: list[i].hora,
-        animal: list[i].animal
-      });
-    }
-  }
-
-  if (deltas.length >= 3) {
-    const lastTwo = deltas.slice(-2);
-    const dA = lastTwo[0].delta;
-    const dB = lastTwo[1].delta;
-    const signA = dA > 0 ? "+" : (dA < 0 ? "-" : "0");
-    const signB = dB > 0 ? "+" : (dB < 0 ? "-" : "0");
-
-    let similarMatches = 0;
-    const nextAnimalsAfterPattern = {};
-
-    for (let k = 0; k < deltas.length - 2; k++) {
-      const cA = deltas[k].delta;
-      const cB = deltas[k + 1].delta;
-      const sameSignA = (cA > 0 && signA === "+") || (cA < 0 && signA === "-") || (cA === 0 && signA === "0");
-      const sameSignB = (cB > 0 && signB === "+") || (cB < 0 && signB === "-") || (cB === 0 && signB === "0");
-
-      const closeStep = Math.abs(cA - dA) <= 3 && Math.abs(cB - dB) <= 3;
-      if ((sameSignA && sameSignB && closeStep) || closeStep) {
-        similarMatches++;
-        const afterIdx = deltas[k + 1].idx + 1;
-        if (afterIdx < list.length) {
-          const nxtAni = list[afterIdx].animal;
-          nextAnimalsAfterPattern[nxtAni] = (nextAnimalsAfterPattern[nxtAni] || 0) + 1;
-        }
-      }
-    }
-
-    const topAfter = Object.entries(nextAnimalsAfterPattern).sort((x, y) => y[1] - x[1])[0];
-    findings.push({
-      type: "Saltos / Sentido",
-      title: `Últimos saltos: ${formatStepDelta(dA)} → ${formatStepDelta(dB)}`,
-      detail: similarMatches > 0 && topAfter
-        ? `${similarMatches} tramo(s) de saltos parecidos en historial • luego salió ${topAfter[0]} (${topAfter[1]}x)`
-        : `Sin suficientes tramos previos parecidos para comparar`,
-      weight: similarMatches + 2
-    });
-  }
-
-  const byDate = new Map();
-  list.forEach(r => {
-    if (!r.fecha) return;
-    if (!byDate.has(r.fecha)) byDate.set(r.fecha, []);
-    byDate.get(r.fecha).push(r);
-  });
-
-  const activeISO = getActiveJourneyDate(list);
-  const todayAnimals = Array.from(new Set((byDate.get(activeISO) || []).map(r => r.animal)));
-
-  if (todayAnimals.length >= 2) {
-    const pairCounts = new Map();
-    for (let i = 0; i < todayAnimals.length; i++) {
-      for (let j = i + 1; j < todayAnimals.length; j++) {
-        const pairKey = [todayAnimals[i], todayAnimals[j]].sort().join(" + ");
-        pairCounts.set(pairKey, 0);
-      }
-    }
-
-    byDate.forEach((draws, fechaKey) => {
-      if (fechaKey === activeISO) return;
-      const setDay = new Set(draws.map(d => d.animal));
-      pairCounts.forEach((count, pairKey) => {
-        const [p1, p2] = pairKey.split(" + ");
-        if (setDay.has(p1) && setDay.has(p2)) {
-          pairCounts.set(pairKey, count + 1);
-        }
-      });
-    });
-
-    const repeatedPairs = Array.from(pairCounts.entries())
-      .filter(([, cnt]) => cnt > 0)
-      .sort((a, b) => b[1] - a[1]);
-
-    if (repeatedPairs.length > 0) {
-      const [bestPair, bestCnt] = repeatedPairs[0];
-      alerts.push(`Coincidencia diaria repetida: el par <b>${bestPair}</b> ya salió el mismo día en <b>${bestCnt}</b> fecha(s) previa(s).`);
-      findings.push({
-        type: "Patrón mismo día",
-        title: `Par del día repetido: ${bestPair}`,
-        detail: `Coincidió el mismo día en ${bestCnt} jornada(s) anterior(es)`,
-        weight: bestCnt + 3
-      });
-    }
-  }
-
-  findings.sort((a, b) => b.weight - a.weight);
-  return { alerts, findings: findings.slice(0, 8) };
-}
-
-function renderDeepPatterns() {
-  const alertEl = document.getElementById("deepPatternsAlert");
-  const bodyEl = document.getElementById("deepPatternsBody");
-  const badgeEl = document.getElementById("deepPatternsBadge");
-  if (!bodyEl) return;
-
-  const list = getLottoData();
-  const { alerts, findings } = analyzeDeepPatterns(list);
-
-  if (badgeEl) {
-    badgeEl.textContent = `${findings.length} señal(es) • ${alerts.length} aviso(s)`;
-  }
-
-  if (alertEl) {
-    if (alerts.length > 0) {
-      alertEl.style.display = "block";
-      alertEl.innerHTML = `<b>⚠️ Avisos detectados:</b><br>${alerts.slice(0, 4).join("<br>")}`;
-    } else {
-      alertEl.style.display = "none";
-      alertEl.innerHTML = "";
-    }
-  }
-
-  if (findings.length === 0) {
-    bodyEl.innerHTML = `Aún no hay suficientes sorteos en esta lotería para comparar tramos, saltos de casillas y coincidencias del día.`;
-    return;
-  }
-
-  bodyEl.innerHTML = findings.map(f => `
-    <div class="seq-row top-hit">
-      <div>
-        <div><b>${f.title}</b></div>
-        <div class="seq-sub">${f.type} • ${f.detail}</div>
-      </div>
-      <span class="badge-purple">${f.type}</span>
-    </div>
-  `).join("");
-}
-
-function computeSameDayWindowCalls(list, triggerAnimal, windowSpan = WINDOW_SPAN) {
-  const hitCount = {};
-  const windowHits = {};
-  ANIMALITOS.forEach(a => {
-    hitCount[a.name] = 0;
-    windowHits[a.name] = 0;
-  });
-
-  let triggers = 0;
-
-  for (let i = 0; i < list.length; i++) {
-    const cur = list[i];
-    if (cur.animal !== triggerAnimal) continue;
-
-    triggers++;
-    const sameDayNext = [];
-    for (let j = i + 1; j < list.length && sameDayNext.length < windowSpan; j++) {
-      if (list[j].fecha === cur.fecha) {
-        sameDayNext.push(list[j]);
-      } else {
-        break;
-      }
-    }
-
-    const seen = new Set();
-    sameDayNext.forEach(item => {
-      hitCount[item.animal] = (hitCount[item.animal] || 0) + 1;
-      seen.add(item.animal);
-    });
-    seen.forEach(ani => {
-      windowHits[ani] = (windowHits[ani] || 0) + 1;
-    });
-  }
-
-  const ranked = Object.entries(windowHits)
-    .filter(([, wCount]) => wCount > 0)
-    .sort((a, b) => {
-      if (b[1] !== a[1]) return b[1] - a[1];
-      return (hitCount[b[0]] || 0) - (hitCount[a[0]] || 0);
-    })
-    .map(([name, wCount], idx) => ({
-      name,
-      rankPos: idx + 1,
-      wCount,
-      hits: hitCount[name] || 0,
-      pct: triggers > 0 ? ((wCount / triggers) * 100).toFixed(1) : "0.0"
-    }));
-
-  return { triggers, ranked };
-}
-
-function getCrossCandidatesForCurrentLotto(outTodaySet) {
-  const originKey = document.getElementById("seqOriginLotto")?.value || (currentLotto === "ruleta" ? "ruleta" : "granjita");
-  const targetKey = currentLotto;
-  const selAnimal = document.getElementById("seqAnimalSelect")?.value;
-  const windowMode = document.getElementById("seqWindowSelect")?.value || String(WINDOW_SPAN);
-  const hourFilter = document.getElementById("seqHourFilter")?.value || "all";
-
-  const effectiveOrigin = originKey === targetKey
-    ? (currentLotto === "granjita" ? "lotto" : "granjita")
-    : originKey;
-
-  const effectiveOriginList = getLottoData(effectiveOrigin);
-  const triggerAnimal = (userPickedSeqAnimal && selAnimal)
-    ? selAnimal
-    : (effectiveOriginList.length > 0 ? effectiveOriginList[effectiveOriginList.length - 1].animal : selAnimal);
-
-  if (!triggerAnimal) return { items: [], metaLabel: "" };
-
-  const cross = computeCrossSequence(effectiveOrigin, targetKey, triggerAnimal, windowMode, hourFilter);
-  if (cross.evaluatedTriggers === 0) return { items: [], metaLabel: "" };
-
-  const items = Object.entries(cross.windowWindows)
-    .filter(([aniName, wCount]) => wCount > 0 && !outTodaySet.has(aniName))
-    .map(([aniName, wCount]) => {
-      const a = findAnimalByName(aniName);
-      if (!a) return null;
-      const winPct = (wCount / cross.evaluatedTriggers) * 100;
-      const hits = cross.windowHits[aniName] || 0;
-      const potentialScore = winPct * 1.6 + hits * 3.5;
-      return {
-        ...a,
-        isCross: true,
-        crossPct: winPct.toFixed(1),
-        crossCount: `${wCount}/${cross.evaluatedTriggers}`,
-        crossHits: hits,
-        potentialScore
-      };
-    })
-    .filter(Boolean)
-    .sort((a, b) => b.potentialScore - a.potentialScore);
-
-  const metaLabel = `${LOTTO_CONFIG[effectiveOrigin].label} (${triggerAnimal}) → ${LOTTO_CONFIG[targetKey].label}`;
-  return { items, metaLabel };
-}
-
-function renderSavedTripleta(list, outTodaySet, stats, targetHour) {
-  const container = document.getElementById("savedTripletaContainer");
-  const badge = document.getElementById("savedTripBadge");
-  const activeISO = getActiveJourneyDate(list);
-
-  if (!savedTripleta || !Array.isArray(savedTripleta.animals) || savedTripleta.animals.length < 3) {
-    badge.textContent = "Sin guardar";
-    container.innerHTML = `
-      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">
-        No tienes una tripleta guardada todavía. Puedes guardar la tripleta del corte de la jornada o elegir 3 animales manualmente.
-      </div>
-      <div class="grid-3" style="margin-bottom:8px;">
-        <select id="pickTrip1">${ANIMALITOS.map(a => `<option value="${a.name}">${a.num} ${a.name}</option>`).join("")}</select>
-        <select id="pickTrip2">${ANIMALITOS.map((a, i) => `<option value="${a.name}" ${i===1?'selected':''}>${a.num} ${a.name}</option>`).join("")}</select>
-        <select id="pickTrip3">${ANIMALITOS.map((a, i) => `<option value="${a.name}" ${i===2?'selected':''}>${a.num} ${a.name}</option>`).join("")}</select>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-green-sm" onclick="saveTripletaFromSelectors()">💾 Guardar Esta Tripleta</button>
-        ${lastGeneratedTripletaNames.length === 3 ? `<button class="btn btn-dark" onclick="saveTripletaToStorage(lastGeneratedTripletaNames, 'Tripleta del corte')">⚡ Guardar la del Corte</button>` : ""}
-      </div>
-    `;
-    return;
-  }
-
-  const sameDayActive = savedTripleta.loteria === currentLotto && savedTripleta.fecha === activeISO;
-  badge.textContent = `${LOTTO_CONFIG[savedTripleta.loteria]?.label || savedTripleta.loteria} • ${savedTripleta.fecha}`;
-
-  let hitsCount = 0;
-  const boxesHtml = savedTripleta.animals.slice(0, 3).map(aniName => {
-    const a = findAnimalByName(aniName) || { num: "?", name: aniName, emoji: "" };
-    const salioHoy = sameDayActive && outTodaySet.has(a.name);
-    if (salioHoy) hitsCount++;
-
-    const delay = stats.delays[a.name] || 0;
-    const cycle = stats.avgIntervals[a.name] || 38;
-    const hHits = (stats.hourFreq[a.name] && stats.hourFreq[a.name][targetHour]) || 0;
-    const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.0);
-    const estProb = salioHoy
-      ? 100
-      : Math.min(82, Math.max(10, Math.round(14 + cycleRatio * 18 + hHits * 4)));
-
-    return `
-      <div class="trip-box ${salioHoy ? "hit-ok" : ""}">
-        <div class="num">${a.num}</div>
-        <div class="ani">${a.emoji} ${a.name}</div>
-        <div class="delay">${salioHoy ? "Ya salió en la jornada" : `Fuerza ciclo/hora: ${estProb}% • Atr: ${delay}`}</div>
-        <span class="status-tag ${salioHoy ? "tag-hit" : "tag-pend"}">
-          ${salioHoy ? "✅ SALIÓ" : `⏳ FALTA (${estProb}%)`}
-        </span>
-      </div>
-    `;
-  }).join("");
-
-  container.innerHTML = `
-    <div class="tripleta-card saved-box">
-      <div class="tripleta-header">
-        <b>Aciertos en jornada (${activeISO}): ${hitsCount}/3 • ${savedTripleta.source || "Guardada"}</b>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-dark" style="padding:4px 8px;font-size:0.7rem;" onclick="copiarTexto('${savedTripleta.animals.join(" - ")}')">Copiar</button>
-          <button class="btn btn-danger" style="padding:4px 8px;font-size:0.7rem;" onclick="clearSavedTripleta()">Borrar</button>
-        </div>
-      </div>
-      <div class="tripleta-animals">${boxesHtml}</div>
-    </div>
-  `;
-}
-
-function saveTripletaFromSelectors() {
-  const n1 = document.getElementById("pickTrip1").value;
-  const n2 = document.getElementById("pickTrip2").value;
-  const n3 = document.getElementById("pickTrip3").value;
-  saveTripletaToStorage([n1, n2, n3], "Manual");
-}
-
-function getFixedCutSlot(targetHour) {
-  return targetHour >= 15 ? "tarde_15" : "manana_10";
-}
-
-function getFixedCutLabel(slotKey) {
-  return slotKey === "tarde_15" ? "Corte Tarde (3:00 PM)" : "Corte Mañana (10:00 AM)";
-}
-
-function renderDayTripleta(list, outTodaySet, forceRecalc = false) {
-  const container = document.getElementById("dayTripletaContainer");
-  const activeISO = getActiveJourneyDate(list);
-  const targetHour = Number(document.getElementById("targetHourSelect")?.value || 10);
-
-  if (list.length === 0) {
-    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para armar la tripleta de 10 sorteos.</div>`;
-    return;
-  }
-
-  const todayDraws = list.filter(r => r.fecha === activeISO);
-
-  if (todayDraws.length === 0) {
-    lastGeneratedTripletaNames = [];
-    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Aún no hay sorteos registrados en la jornada (${activeISO}) para armar la tripleta del corte.</div>`;
-    return;
-  }
-
-  const slotKey = getFixedCutSlot(targetHour);
-  const corteLabel = getFixedCutLabel(slotKey);
-  const sessionVal = getSelectedSessionDays();
-  const cacheKey = `${currentLotto}|${activeISO}|${slotKey}|${sessionVal}|w10`;
-
-  if (!forceRecalc && dayCutCache && dayCutCache.key === cacheKey && Array.isArray(dayCutCache.picked) && dayCutCache.picked.length === 3) {
-    lastGeneratedTripletaNames = dayCutCache.picked.map(x => x.name);
-    const copyStr = dayCutCache.picked.map(x => `${x.num} ${x.name}`).join(" - ");
-    container.innerHTML = `
-      <div class="tripleta-card day-builder">
-        <div class="tripleta-header">
-          <b>${corteLabel} • Fija 10 sorteos (${activeISO})</b>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-green-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="saveTripletaToStorage(lastGeneratedTripletaNames, '${corteLabel}')">💾 Guardar</button>
-            <button class="btn btn-dark" style="padding:4px 8px;font-size:0.7rem;" onclick="copiarTexto('${copyStr}')">Copiar</button>
-          </div>
-        </div>
-        <div class="tripleta-animals">
-          ${dayCutCache.picked.map(x => `
-            <div class="trip-box">
-              <div class="num">${x.num}</div>
-              <div class="ani">${x.emoji} ${x.name}</div>
-              <div class="delay">Fuerza 10 sor.: ${x.relPct}%</div>
-            </div>
-          `).join("")}
-        </div>
-        <div class="chain-list">${dayCutCache.notesHtml}</div>
-      </div>
-    `;
-    return;
-  }
-
-  const analysisList = getSessionFilteredList(list, sessionVal);
-  const candidateScores = {};
-  const chainNotes = [];
-  ANIMALITOS.forEach(a => { candidateScores[a.name] = 0; });
-
-  todayDraws.forEach(draw => {
-    const winCalc = computeSameDayWindowCalls(analysisList, draw.animal, WINDOW_SPAN);
-    const topCalls = winCalc.ranked.slice(0, 3);
-    if (topCalls.length > 0) {
-      const summaryLine = topCalls.map(c => `#${c.rankPos} ${c.name} (${c.pct}%)`).join(", ");
-      chainNotes.push(`• <b>${formatHour(draw.hora)}</b> salió <b>${draw.animal}</b> → Top 10 (10 sor.): ${summaryLine}`);
-    }
-    winCalc.ranked.slice(0, WINDOW_SPAN).forEach((cand, idx) => {
-      if (outTodaySet.has(cand.name)) return;
-      const posBonus = (WINDOW_SPAN - idx) * 4.5;
-      const weight = Number(cand.pct) * 1.4 + posBonus;
-      candidateScores[cand.name] += weight;
-    });
-  });
-
-  const rankedCandidates = ANIMALITOS
-    .filter(a => !outTodaySet.has(a.name))
-    .map(a => ({ ...a, dayScore: candidateScores[a.name] || 0 }))
-    .filter(a => a.dayScore > 0)
-    .sort((a, b) => b.dayScore - a.dayScore);
-
-  if (rankedCandidates.length < 3) {
-    lastGeneratedTripletaNames = [];
-    container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">No hay suficientes animales con señal en la ventana de 10 sorteos para armar la tripleta.</div>`;
-    return;
-  }
-
-  const top3Raw = rankedCandidates.slice(0, 3);
-  const maxDayScore = Math.max(top3Raw[0]?.dayScore || 1, 1);
-
-  const picked3 = top3Raw.map(x => ({
-    num: x.num,
-    name: x.name,
-    emoji: x.emoji,
-    relPct: Math.min(95, Math.max(30, Math.round((x.dayScore / maxDayScore) * 95)))
-  }));
-
-  const notesHtml = chainNotes.slice(-3).join("") || `• Basada en ${todayDraws.length} sorteo(s) de la jornada en ventana de 10 sorteos.`;
-
-  dayCutCache = {
-    key: cacheKey,
-    picked: picked3,
-    notesHtml
-  };
-  try {
-    localStorage.setItem(DAY_CUT_TRIPLETA_KEY, JSON.stringify(dayCutCache));
-  } catch (e) {}
-
-  lastGeneratedTripletaNames = picked3.map(x => x.name);
-  const copyStr = picked3.map(x => `${x.num} ${x.name}`).join(" - ");
-
-  container.innerHTML = `
-    <div class="tripleta-card day-builder">
-      <div class="tripleta-header">
-        <b>${corteLabel} • Fija 10 sorteos (${activeISO})</b>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-green-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="saveTripletaToStorage(lastGeneratedTripletaNames, '${corteLabel}')">💾 Guardar</button>
-          <button class="btn btn-dark" style="padding:4px 8px;font-size:0.7rem;" onclick="copiarTexto('${copyStr}')">Copiar</button>
-        </div>
-      </div>
-      <div class="tripleta-animals">
-        ${picked3.map(x => `
-          <div class="trip-box">
-            <div class="num">${x.num}</div>
-            <div class="ani">${x.emoji} ${x.name}</div>
-            <div class="delay">Fuerza 10 sor.: ${x.relPct}%</div>
-          </div>
-        `).join("")}
-      </div>
-      <div class="chain-list">${notesHtml}</div>
-    </div>
-  `;
-}
-
-function renderPronostico() {
-  const fullList = getLottoData();
-  const sessionVal = getSelectedSessionDays();
-  const list = getSessionFilteredList(fullList, sessionVal);
-
-  const top10El = document.getElementById("top10Container");
-  const tripEl = document.getElementById("tripletasContainer");
-  const lastBox = document.getElementById("lastResultBox");
-  const outWrap = document.getElementById("todayOutWrap");
-  const outPills = document.getElementById("todayOutPills");
-  const noteEl = document.getElementById("leagueSummaryNote");
-  const shiftBanner = document.getElementById("sessionShiftBanner");
-  const activeISO = getActiveJourneyDate(fullList);
-
-  if (fullList.length === 0) {
-    lastBox.textContent = "Sin datos cargados";
-    outWrap.style.display = "none";
-    document.getElementById("redDayBanner").style.display = "none";
-    document.getElementById("redForecastCard").style.display = "none";
-    if (shiftBanner) shiftBanner.style.display = "none";
-    renderDayPattern([], computeStats([]), activeISO, new Set());
-    top10El.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;">Carga resultados en la pestaña "Cargar / JSON" para generar pronósticos.</div>`;
-    tripEl.innerHTML = "";
-    renderSavedTripleta([], new Set(), computeStats([]), 8);
-    renderDayTripleta([], new Set());
-    return;
-  }
-
-  const shiftInfo = analyzeSessionLogicShift(fullList);
-  if (shiftBanner) {
-    if (shiftInfo.hasShift && shiftInfo.bannerText) {
-      shiftBanner.style.display = "block";
-      shiftBanner.innerHTML = shiftInfo.bannerText;
-    } else {
-      shiftBanner.style.display = "none";
-      shiftBanner.innerHTML = "";
-    }
-  }
-
-  const last = fullList[fullList.length - 1];
-  const lastAni = findAnimalByName(last.animal) || { num: last.numero, emoji: "" };
-  lastBox.textContent = `${lastAni.num} ${last.animal} (${last.fecha} • ${formatHour(last.hora)})`;
-
-  const targetHour = Number(document.getElementById("targetHourSelect").value);
-  document.getElementById("nextDrawLabel").textContent = `Para: ${formatHour(targetHour)} (${formatDateDisplay(activeISO)})`;
-
-  const outToday = fullList
-    .filter(r => r.fecha === activeISO && Number(r.hora) < targetHour)
-    .map(r => r.animal);
-  const outTodaySet = new Set(outToday);
-
-  if (outToday.length > 0) {
-    outWrap.style.display = "block";
-    outPills.innerHTML = outToday.map(name => {
-      const a = findAnimalByName(name);
-      return `<span class="pill-out">${a ? a.num : ""} ${name}</span>`;
-    }).join("");
-  } else {
-    outWrap.style.display = "none";
-  }
-
-  const stats = computeStats(list);
+function renderSecuencias(){
+  const oKey=document.getElementById("seqOriginLotto").value, tKey=document.getElementById("seqTargetLotto").value, sel=document.getElementById("seqAnimalSelect").value, win=document.getElementById("seqWindowSelect").value, hr=document.getElementById("seqHourFilter").value;
   renderSameDayAndRedSection();
-  renderDayPattern(fullList, stats, activeISO, outTodaySet);
-
-  const dayPatternInfo = analyzeSameDayAndRedPattern(list, activeISO, currentLotto);
-  renderRedForecastBox(dayPatternInfo, outTodaySet);
-
-  const redNextBoostMap = {};
-  if (dayPatternInfo.isRedDay || dayPatternInfo.hasThreeConsecutiveRedsToday) {
-    const sourceRanked = dayPatternInfo.hasThreeConsecutiveRedsToday && dayPatternInfo.nextAfterThreeRedsRanked.length > 0
-      ? dayPatternInfo.nextAfterThreeRedsRanked
-      : dayPatternInfo.afterRedRanked;
-    sourceRanked.forEach((item, idx) => {
-      redNextBoostMap[item.name] = item.cnt * 13 + (6 - idx) * 4;
-    });
-  }
-
-  const viable = ANIMALITOS
-    .filter(a => !outTodaySet.has(a.name))
-    .map(a => {
-      const hHits = stats.hourFreq[a.name][targetHour] || 0;
-      const s1 = (stats.next1Transitions[last.animal] && stats.next1Transitions[last.animal][a.name]) || 0;
-      const s2 = (stats.next2Transitions[last.animal] && stats.next2Transitions[last.animal][a.name]) || 0;
-      const s3 = (stats.next3Transitions[last.animal] && stats.next3Transitions[last.animal][a.name]) || 0;
-
-      const delay = stats.delays[a.name];
-      const cycle = stats.avgIntervals[a.name] || 38;
-      const totalHits = stats.freq[a.name];
-      const cycleRatio = delay / Math.max(cycle, 1);
-      const redSeqBoost = redNextBoostMap[a.name] || 0;
-
-      const hasRealSignal = (cycleRatio >= 0.75) || (hHits >= 2) || ((s1 + s2 + s3) >= 2) || (redSeqBoost > 0);
-      if (!hasRealSignal) return null;
-
-      const delayScore = Math.min(cycleRatio, 2.3) * 40;
-      const hourScore = hHits * 11;
-      const seqScore = s1 * 15 + s2 * 7 + s3 * 4;
-      const freqScore = (totalHits / Math.max(stats.total, 1)) * 120;
-
-      const rawScore = delayScore + hourScore + seqScore + freqScore + redSeqBoost;
-
-      const jumpCandidates = [
-        { label: "+1", val: s1 * 15, raw: s1 },
-        { label: "+2", val: s2 * 7, raw: s2 },
-        { label: "+3", val: s3 * 4, raw: s3 }
-      ].sort((x, y) => y.val - x.val || y.raw - x.raw);
-
-      const bestJump = jumpCandidates[0].raw > 0 ? jumpCandidates[0].label : "+1";
-
-      return {
-        ...a,
-        isCross: false,
-        score: rawScore,
-        delay,
-        hHits,
-        s1,
-        s2,
-        s3,
-        bestJump
-      };
-    })
-    .filter(Boolean)
-    .sort((a, b) => b.score - a.score);
-
-  const top7 = viable.slice(0, 7);
-  const usedNames = new Set(top7.map(x => x.name));
-
-  const crossInfo = getCrossCandidatesForCurrentLotto(outTodaySet);
-  const cross3 = crossInfo.items
-    .filter(c => !usedNames.has(c.name))
-    .slice(0, 3);
-
-  cross3.forEach(c => usedNames.add(c.name));
-
-  const remainingFill = viable
-    .filter(v => !usedNames.has(v.name))
-    .slice(0, Math.max(0, 10 - (top7.length + cross3.length)));
-
-  const combinedTop10 = [...top7, ...cross3, ...remainingFill].slice(0, 10);
-
-  const sesLabel = sessionVal === "all" ? "Todo el historial" : `Últimos ${sessionVal} días (${list.length} sor.)`;
-
-  if (noteEl) {
-    noteEl.innerHTML = cross3.length > 0
-      ? `Sesión: <b>${sesLabel}</b> • <b>${top7.length} Top local</b> + <b>${cross3.length} Cruce</b> (${crossInfo.metaLabel}) + <b>${remainingFill.length} respaldo</b>.`
-      : `Sesión: <b>${sesLabel}</b> • <b>${top7.length} Top local</b> + <b>${remainingFill.length} respaldo</b>.`;
-  }
-
-  if (combinedTop10.length === 0) {
-    top10El.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;">Ningún animal pendiente de la jornada supera el filtro mínimo de posibilidad para este sorteo.</div>`;
-  } else {
-    const maxLocalScore = top7[0]?.score || combinedTop10[0].score || 1;
-    const maxCrossPct = Math.max(...cross3.map(x => Number(x.crossPct) || 1), 1);
-
-    top10El.innerHTML = combinedTop10.map((item, i) => {
-      if (item.isCross) {
-        const cPct = Math.min(92, Math.max(45, Math.round((Number(item.crossPct) / maxCrossPct) * 86)));
-        return `
-          <div class="pred-item cross-pick">
-            <div class="pred-left">
-              <div class="pred-rank">${i + 1}</div>
-              <div>
-                <div><span class="pred-num">${item.num}</span> <span class="pred-name">${item.emoji} ${item.name}</span><span class="pred-tag">🔗 Cruce</span></div>
-                <div class="pred-meta">Cruce: ${item.crossPct}% (${item.crossCount}) • ${item.crossHits}x en ventana</div>
-              </div>
-            </div>
-            <div class="pred-score">${cPct}%</div>
-          </div>
-        `;
-      }
-
-      const pct = Math.min(96, Math.max(52, Math.round((item.score / maxLocalScore) * 92)));
-      return `
-        <div class="pred-item ${i === 0 ? "rank-1" : ""}">
-          <div class="pred-left">
-            <div class="pred-rank">${i + 1}</div>
-            <div>
-              <div><span class="pred-num">${item.num}</span> <span class="pred-name">${item.emoji} ${item.name}</span></div>
-              <div class="pred-meta">Atr: ${item.delay} • Hora: ${item.hHits}x • +1:${item.s1} +2:${item.s2} +3:${item.s3} (${item.bestJump})</div>
-            </div>
-          </div>
-          <div class="pred-score">${pct}%</div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  renderDayTripleta(fullList, outTodaySet);
-  renderSavedTripleta(fullList, outTodaySet, stats, targetHour);
-
-  if (combinedTop10.length >= 3) {
-    const t1 = [combinedTop10[0], combinedTop10[1], combinedTop10[2]];
-    const t2 = combinedTop10.length >= 5 ? [combinedTop10[0], combinedTop10[3], combinedTop10[4]] : t1;
-    const t3 = combinedTop10.length >= 10
-      ? [combinedTop10[7], combinedTop10[8], combinedTop10[9]]
-      : (combinedTop10.length >= 7 ? [combinedTop10[1], combinedTop10[5], combinedTop10[6]] : t1);
-
-    const tripletas = [
-      { title: "Tripleta #1 • Punta Top", items: t1 },
-      { title: "Tripleta #2 • Mixta", items: t2 },
-      { title: "Tripleta #3 • Liga Cruce / Cierre", items: t3 }
-    ];
-
-    tripEl.innerHTML = tripletas.map(t => {
-      const copyStr = t.items.map(x => `${x.num} ${x.name}`).join(" - ");
-      return `
-        <div class="tripleta-card">
-          <div class="tripleta-header">
-            <b>${t.title}</b>
-            <button class="btn btn-dark" style="padding:3px 8px;font-size:0.7rem;" onclick="copiarTexto('${copyStr}')">Copiar</button>
-          </div>
-          <div class="tripleta-animals">
-            ${t.items.map(x => `
-              <div class="trip-box">
-                <div class="num">${x.num}</div>
-                <div class="ani">${x.emoji} ${x.name}</div>
-                <div class="delay">${x.isCross ? `Cruce ${x.crossPct}%` : `${x.delay} sin salir • ${x.bestJump}`}</div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      `;
-    }).join("");
-  } else {
-    tripEl.innerHTML = `<div style="color:var(--muted);font-size:0.78rem;">No hay suficientes animales con señal clara para armar tripletas sin repetir los ya salidos en la jornada.</div>`;
-  }
+  const cross=computeCrossSequence(oKey,tKey,sel,win,hr);
+  document.getElementById("seqSummaryBox").innerHTML=`<b>${sel}</b> (${LOTTO_CONFIG[oKey].label}) → <b>${LOTTO_CONFIG[tKey].label}</b>: ${cross.evaluatedTriggers} ciclos.`;
+  document.getElementById("seqResults").innerHTML=Object.entries(cross.windowWindows).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,w])=>`<div class="seq-row"><b>${n}</b><span class="badge-purple">${w}/${cross.evaluatedTriggers}</span></div>`).join("")||`<div class="seq-sub">Sin datos.</div>`;
+  const stats=computeStats(getLottoData());
+  document.getElementById("hotList").innerHTML=[...ANIMALITOS].sort((a,b)=>stats.freq[b.name]-stats.freq[a.name]).slice(0,6).map(a=>`<div class="seq-row"><span><b>${a.num}</b> ${a.name}</span><span class="badge">${stats.freq[a.name]}x</span></div>`).join("");
+  document.getElementById("coldList").innerHTML=[...ANIMALITOS].sort((a,b)=>stats.delays[b.name]-stats.delays[a.name]).slice(0,6).map(a=>`<div class="seq-row"><span><b>${a.num}</b> ${a.name}</span><span class="badge-amber">${stats.delays[a.name]}</span></div>`).join("");
 }
 
-function copiarTexto(txt) {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(txt);
-    showToast("Copiado: " + txt);
-  }
+function importarLoteJSON(){
+  try{const arr=JSON.parse(document.getElementById("jsonInput").value.trim());if(!Array.isArray(arr))throw new Error("Debe ser array");let add=0;arr.forEach(it=>{const lot=(it.loteria||currentLotto).toLowerCase(),fecha=String(it.fecha||"").trim(),hora=Number(it.hora),a=findAnimalByName(it.animal)||findAnimalByNum(it.numero);if(!fecha||isNaN(hora)||!a)return;if(!db.some(r=>r.loteria===lot&&r.fecha===fecha&&Number(r.hora)===hora)){db.push({loteria:lot,fecha,hora,numero:a.num,animal:a.name});add++;}});saveDB();document.getElementById("jsonInput").value="";renderAll();showToast(`Agregados: ${add}`);}catch(e){alert("JSON inválido: "+e.message);}
 }
-
-// ============================================================
-// PESTAÑA MANUAL & TRIPLETA (2 ANIMALES -> QUÉ SALE MÁS / 3 ANIMALES -> DÍAS Y OTROS)
-// ============================================================
-function getBestHourForAnimal(list, animalName) {
-  const hourCounts = {};
-  list.forEach(r => {
-    if (r.animal === animalName) {
-      const h = Number(r.hora);
-      hourCounts[h] = (hourCounts[h] || 0) + 1;
-    }
-  });
-  const entries = Object.entries(hourCounts).sort((a, b) => b[1] - a[1]);
-  if (!entries.length) {
-    return { hour: null, label: "Sin datos", hits: 0, pct: "0.0" };
-  }
-  const bestH = Number(entries[0][0]);
-  const hits = entries[0][1];
-  const drawsInBestH = list.filter(r => Number(r.hora) === bestH).length;
-  const pct = drawsInBestH > 0 ? ((hits / drawsInBestH) * 100).toFixed(1) : "0.0";
-  return { hour: bestH, label: formatHour(bestH), hits, pct };
+function agregarManual(){const fecha=document.getElementById("manFecha").value,hora=Number(document.getElementById("manHora").value),a=findAnimalByName(document.getElementById("manAnimal").value);if(!fecha||!a)return;db=db.filter(r=>!(r.loteria===currentLotto&&r.fecha===fecha&&Number(r.hora)===hora));db.push({loteria:currentLotto,fecha,hora,numero:a.num,animal:a.name});saveDB();renderAll();showToast("Guardado");}
+function auditarBaseDeDatos(){const seen=new Map(),clean=[];let dup=0;db.forEach(r=>{const k=`${r.loteria}|${r.fecha}|${Number(r.hora)}`;if(!seen.has(k)){seen.set(k,r.animal);clean.push(r);}else dup++;});db=clean;saveDB();renderAll();document.getElementById("auditResultBox").innerHTML=`<div class="audit-box">Unidos ${dup} duplicados.</div>`;}
+function exportarRespaldo(){const b=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=`respaldo_animalitos_${getLocalTodayISO()}.json`;a.click();URL.revokeObjectURL(u);}
+function restaurarArchivo(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById("jsonInput").value=r.result;importarLoteJSON();};r.readAsText(f);}
+function borrarTodo(){if(!confirm("¿Borrar toda la base?"))return;db=[];saveDB();renderAll();}
+function eliminarRegistro(lot,f,h){db=db.filter(r=>!(r.loteria===lot&&r.fecha===f&&Number(r.hora)===Number(h)));saveDB();renderAll();}
+function renderWeeklyMatrix(){
+  const list=getLottoData(), dates=Array.from(new Set(list.map(r=>r.fecha))).sort().slice(-7), hours=LOTTO_CONFIG[currentLotto].hours;
+  document.getElementById("weekRangeBadge").textContent=`${dates.length} día(s)`;
+  if(!dates.length){document.getElementById("weekMatrixContainer").innerHTML="";return;}
+  const map=new Map(list.map(r=>[`${r.fecha}|${Number(r.hora)}`,r]));
+  document.getElementById("weekMatrixContainer").innerHTML=`<div class="week-scroll"><table class="week-matrix"><thead><tr><th class="hour-col">Hora</th>${dates.map(d=>`<th>${d.slice(5)}</th>`).join("")}</tr></thead><tbody>${hours.map(h=>`<tr><td class="hour-cell">${formatShortHour(h)}</td>${dates.map(d=>{const r=map.get(`${d}|${h}`);return `<td>${r?`<span class="cell-num">${r.numero}</span><div class="cell-ani">${r.animal}</div>`:`<span class="cell-empty">·</span>`}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
-
-function getNext10TopForAnimal(list, triggerName, limit = WINDOW_SPAN) {
-  const res = computeSameDayWindowCalls(list, triggerName, WINDOW_SPAN);
-  return {
-    triggers: res.triggers,
-    items: res.ranked.slice(0, limit)
-  };
+function renderHistory(){
+  document.getElementById("histBody").innerHTML=getLottoData().slice(-25).reverse().map(r=>`<tr><td>${r.fecha}</td><td>${formatHour(r.hora)}</td><td style="color:var(--amber);font-weight:800;">${r.numero}</td><td>${r.animal}</td><td><button class="btn btn-danger" style="padding:2px 6px;" onclick="eliminarRegistro('${r.loteria}','${r.fecha}',${r.hora})">✕</button></td></tr>`).join("");
 }
+function renderAll(){ renderPronostico(); renderManualBuilderTab(); renderAnimalStats(); renderSecuencias(); renderWeeklyMatrix(); renderHistory(); }
 
-function analyzePairSameDayFollowers(list, nameA, nameB) {
-  const days = groupDrawsByDate(list);
-  const pairDays = [];
-  const afterCounts = {};
-  const sameDayCompanions = {};
-
-  days.forEach(dayObj => {
-    const drs = dayObj.draws;
-    const idxA = drs.findIndex(d => d.animal === nameA);
-    const idxB = drs.findIndex(d => d.animal === nameB);
-    if (idxA === -1 || idxB === -1) return;
-
-    pairDays.push(dayObj.fecha);
-    const lastPairIdx = Math.max(idxA, idxB);
-
-    for (let k = 0; k < drs.length; k++) {
-      const ani = drs[k].animal;
-      if (ani === nameA || ani === nameB) continue;
-      sameDayCompanions[ani] = (sameDayCompanions[ani] || 0) + 1;
-      if (k > lastPairIdx) {
-        afterCounts[ani] = (afterCounts[ani] || 0) + 1;
-      }
-    }
-  });
-
-  const afterRanked = Object.entries(afterCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([name, cnt]) => ({ name, cnt }));
-
-  const companionsRanked = Object.entries(sameDayCompanions)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([name, cnt]) => ({ name, cnt }));
-
-  return {
-    pairDaysCount: pairDays.length,
-    recentDates: pairDays.slice(-4).reverse(),
-    afterRanked,
-    companionsRanked
-  };
-}
-
-function analyzeTripleSameDayHistory(list, chosenThree) {
-  const uniqueThree = Array.from(new Set(chosenThree));
-  const days = groupDrawsByDate(list);
-  const fullTripleDays = [];
-  const partialTwoPlusDays = [];
-  const othersFreq = {};
-
-  days.forEach(dayObj => {
-    const presentSet = new Set(dayObj.draws.map(d => d.animal));
-    const matched = uniqueThree.filter(nm => presentSet.has(nm));
-
-    if (uniqueThree.length === 3 && matched.length === 3) {
-      fullTripleDays.push(dayObj.fecha);
-      dayObj.draws.forEach(dr => {
-        if (!uniqueThree.includes(dr.animal)) {
-          othersFreq[dr.animal] = (othersFreq[dr.animal] || 0) + 1;
-        }
-      });
-    } else if (matched.length >= 2) {
-      partialTwoPlusDays.push({
-        fecha: dayObj.fecha,
-        matchedCount: matched.length,
-        matchedNames: matched
-      });
-      if (fullTripleDays.length === 0) {
-        dayObj.draws.forEach(dr => {
-          if (!uniqueThree.includes(dr.animal)) {
-            othersFreq[dr.animal] = (othersFreq[dr.animal] || 0) + 1;
-          }
-        });
-      }
-    }
-  });
-
-  const topOthers = Object.entries(othersFreq)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([name, cnt]) => ({ name, cnt }));
-
-  return {
-    uniqueCount: uniqueThree.length,
-    fullTripleDaysCount: fullTripleDays.length,
-    recentFullDates: fullTripleDays.slice(-5).reverse(),
-    partialDaysCount: partialTwoPlusDays.length,
-    topOthers,
-    usedPartialFallback: fullTripleDays.length === 0 && partialTwoPlusDays.length > 0
-  };
-}
-
-function renderTwoAnimalAndTripleDayInsights(list, chosen) {
-  const pairBox = document.getElementById("pairTwoInsightBox");
-  const tripleBox = document.getElementById("tripleDayInsightBox");
-  if (!pairBox || !tripleBox) return;
-
-  const a1 = chosen[0];
-  const a2 = chosen[1];
-
-  if (!a1 || !a2 || a1 === a2) {
-    pairBox.innerHTML = `
-      <div class="pair-insight-box">
-        <div class="pair-insight-title">👥 Al elegir 2 animales distintos (#1 y #2):</div>
-        <div style="color:var(--muted);">Selecciona dos animales diferentes en <b>Animal #1</b> y <b>Animal #2</b> para ver cuál sale más cuando coinciden el mismo día.</div>
-      </div>
-    `;
-  } else {
-    const obj1 = findAnimalByName(a1) || { num: "", emoji: "" };
-    const obj2 = findAnimalByName(a2) || { num: "", emoji: "" };
-    const pInfo = analyzePairSameDayFollowers(list, a1, a2);
-
-    if (pInfo.pairDaysCount === 0) {
-      pairBox.innerHTML = `
-        <div class="pair-insight-box">
-          <div class="pair-insight-title">👥 Cuando salen ${obj1.num} ${a1} + ${obj2.num} ${a2} el mismo día:</div>
-          <div style="color:var(--muted);">No coinciden juntos el mismo día en este tramo/sesión (${pInfo.pairDaysCount} día(s)).</div>
-        </div>
-      `;
-    } else {
-      const winnerList = pInfo.afterRanked.length > 0 ? pInfo.afterRanked : pInfo.companionsRanked;
-      const modeLabel = pInfo.afterRanked.length > 0 ? "Más salen después de ambos" : "Más salen ese mismo día";
-      const leader = winnerList[0];
-      const leaderObj = leader ? findAnimalByName(leader.name) : null;
-
-      pairBox.innerHTML = `
-        <div class="pair-insight-box">
-          <div class="pair-insight-title">👥 Cuando salen ${obj1.num} ${a1} + ${obj2.num} ${a2} el mismo día (${pInfo.pairDaysCount} día(s)):</div>
-          <div>
-            ${leader
-              ? `${modeLabel}: <b style="color:var(--accent);">${leaderObj ? leaderObj.num : ""} ${leaderObj ? leaderObj.emoji : ""} ${leader.name}</b> (${leader.cnt}x)`
-              : "Sin otros animales registrados esos días."}
-          </div>
-          ${winnerList.length > 0 ? `
-            <div class="chip-mini-row">
-              ${winnerList.map((w, idx) => {
-                const wObj = findAnimalByName(w.name);
-                return `<span class="chip-mini">${idx === 0 ? "★ " : ""}<b>${wObj ? wObj.num : ""}</b> ${w.name} (${w.cnt}x)</span>`;
-              }).join("")}
-            </div>
-          ` : ""}
-          <div style="font-size:0.68rem;color:var(--muted);margin-top:5px;">
-            Fechas recientes con ambos: <b>${pInfo.recentDates.join(", ")}</b>
-          </div>
-        </div>
-      `;
-    }
-  }
-
-  const tInfo = analyzeTripleSameDayHistory(list, chosen);
-  const chosenLabel = chosen.map(nm => {
-    const o = findAnimalByName(nm);
-    return `${o ? o.num : ""} ${nm}`.trim();
-  }).join(" + ");
-
-  if (tInfo.uniqueCount < 3) {
-    tripleBox.innerHTML = `
-      <div class="triple-day-box">
-        <div class="triple-day-title">📆 Historial de la tripleta el mismo día:</div>
-        <div style="color:var(--muted);">Elige 3 animales distintos para ver cuántas veces se han dado juntos en un mismo día.</div>
-      </div>
-    `;
-    return;
-  }
-
-  const othersHtml = tInfo.topOthers.length > 0
-    ? `<div style="margin-top:5px;color:var(--muted);"><b>Otros animales que salen también esos días:</b></div>
-       <div class="chip-mini-row">
-         ${tInfo.topOthers.map(o => {
-           const aObj = findAnimalByName(o.name);
-           return `<span class="chip-mini"><b>${aObj ? aObj.num : ""}</b> ${o.name} (${o.cnt}x)</span>`;
-         }).join("")}
-       </div>`
-    : `<div style="font-size:0.69rem;color:var(--muted);margin-top:4px;">Sin otros animales destacados en esos días.</div>`;
-
-  if (tInfo.fullTripleDaysCount > 0) {
-    tripleBox.innerHTML = `
-      <div class="triple-day-box">
-        <div class="triple-day-title">📆 Tripleta (${chosenLabel}) el mismo día:</div>
-        <div>
-          Se han jugado los 3 el mismo día en <b style="color:var(--accent);">${tInfo.fullTripleDaysCount}</b> fecha(s)
-          ${tInfo.partialDaysCount > 0 ? `<span style="color:var(--muted);font-size:0.7rem;">(${tInfo.partialDaysCount} día(s) extra con 2 de los 3)</span>` : ""}.
-        </div>
-        <div style="font-size:0.69rem;color:var(--muted);margin-top:3px;">
-          Fechas con los 3: <b>${tInfo.recentFullDates.join(", ")}</b>
-        </div>
-        ${othersHtml}
-      </div>
-    `;
-  } else {
-    tripleBox.innerHTML = `
-      <div class="triple-day-box">
-        <div class="triple-day-title">📆 Tripleta (${chosenLabel}) el mismo día:</div>
-        <div>
-          Los 3 juntos el mismo día: <b style="color:var(--amber);">0 veces</b> en este tramo • Coincidencias de 2 de los 3: <b>${tInfo.partialDaysCount}</b> día(s).
-        </div>
-        ${othersHtml}
-      </div>
-    `;
-  }
-}
-
-function computeDayTop10Synergy(list, todayDraws, outTodaySet) {
-  const synergyMap = {};
-  ANIMALITOS.forEach(a => {
-    synergyMap[a.name] = {
-      points: 0,
-      matches: [],
-      bestRank: 99
-    };
-  });
-
-  const recentBases = (Array.isArray(todayDraws) && todayDraws.length > 0)
-    ? todayDraws.slice(-4).map(d => d.animal)
-    : list.slice(-3).map(d => d.animal);
-
-  const uniqueBases = Array.from(new Set(recentBases));
-
-  uniqueBases.forEach((baseName, bIdx) => {
-    const recencyWeight = 0.7 + ((bIdx + 1) / uniqueBases.length) * 0.6;
-    const top10Obj = getNext10TopForAnimal(list, baseName, WINDOW_SPAN);
-    top10Obj.items.forEach(entry => {
-      if (outTodaySet.has(entry.name)) return;
-      const pos = entry.rankPos;
-      const posPoints = (Math.max(0.5, (WINDOW_SPAN + 1 - pos) * 1.4) + (Number(entry.pct) * 0.12)) * recencyWeight;
-
-      const s = synergyMap[entry.name];
-      s.points += posPoints;
-      s.matches.push({ baseName, rankPos: pos, pct: entry.pct });
-      if (pos < s.bestRank) s.bestRank = pos;
-    });
-  });
-
-  Object.values(synergyMap).forEach(s => {
-    if (s.matches.length >= 2) {
-      s.points += (s.matches.length - 1) * 6;
-    }
-  });
-
-  return synergyMap;
-}
-
-function computeAnimalStrengthScore(name, list, stats, synergyMap) {
-  const totalHits = stats.freq[name] || 0;
-  const obsPct = list.length > 0 ? ((totalHits / list.length) * 100) : 0;
-  const bestH = getBestHourForAnimal(list, name);
-  const delay = stats.delays[name] || 0;
-  const cycle = stats.avgIntervals[name] || 38;
-  const cycleRatio = Math.min(delay / Math.max(cycle, 1), 2.2);
-  const syn = synergyMap[name] || { points: 0, matches: [], bestRank: 99 };
-
-  // Fórmula dinámica: prioriza atraso relativo al ciclo, sinergia reciente y hora pico
-  const rawStrength =
-    32 +
-    cycleRatio * 18 +
-    syn.points * 1.15 +
-    Number(bestH.pct) * 2.1 +
-    obsPct * 3.2;
-
-  const strengthPct = Math.min(93, Math.max(34, Math.round(rawStrength)));
-
-  return {
-    strengthPct,
-    synBoost: Math.round(syn.points),
-    synMatches: syn.matches,
-    obsPct,
-    bestH,
-    delay,
-    totalHits
-  };
-}
-
-function computeComboBonusForTripleta(chosenNames, list, synergyMap) {
-  const uniqueNames = Array.from(new Set(chosenNames));
-  if (uniqueNames.length < 2 || list.length === 0) {
-    return { bonusPct: 0, reasons: [] };
-  }
-
-  let comboPoints = 0;
-  const reasons = [];
-
-  for (let i = 0; i < uniqueNames.length; i++) {
-    const aName = uniqueNames[i];
-    const top10A = getNext10TopForAnimal(list, aName, WINDOW_SPAN);
-    const bestH_A = getBestHourForAnimal(list, aName);
-    const synA = synergyMap[aName];
-
-    if (synA && synA.matches.length >= 2) {
-      const extra = Math.min(5, synA.matches.length * 1.5);
-      comboPoints += extra;
-      const detailPos = synA.matches.map(m => `#${m.rankPos} en ${m.baseName}`).join(", ");
-      reasons.push(`${aName} coincide en Top 10 (${detailPos})`);
-    }
-
-    for (let j = i + 1; j < uniqueNames.length; j++) {
-      const bName = uniqueNames[j];
-      const top10B = getNext10TopForAnimal(list, bName, WINDOW_SPAN);
-      const bestH_B = getBestHourForAnimal(list, bName);
-
-      const bInA = top10A.items.find(x => x.name === bName);
-      const aInB = top10B.items.find(x => x.name === aName);
-
-      if (bInA || aInB) {
-        const bestRank = Math.min(bInA?.rankPos || 99, aInB?.rankPos || 99);
-        const rankWeight = Math.max(1.5, (WINDOW_SPAN + 1 - bestRank) * 0.55);
-        comboPoints += rankWeight;
-        reasons.push(`Enlace en 10 sor.: ${aName} ↔ ${bName} (puesto #${bestRank})`);
-      }
-
-      if (bestH_A.hour !== null && bestH_B.hour !== null) {
-        const diffHours = Math.abs(bestH_A.hour - bestH_B.hour);
-        if (diffHours <= 2) {
-          comboPoints += 1.5;
-          reasons.push(`Horas cercanas: ${aName} (${bestH_A.label}) y ${bName} (${bestH_B.label})`);
-        }
-      }
-    }
-  }
-
-  const bonusPct = Math.min(15, Math.max(0, Math.round(comboPoints)));
-  return { bonusPct, reasons: Array.from(new Set(reasons)).slice(0, 4) };
-}
-
-function populateBuilderSelects() {
-  const ids = ["bTrip1", "bTrip2", "bTrip3"];
-  ids.forEach((id, idx) => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    const prev = sel.value;
-    sel.innerHTML = ANIMALITOS.map((a, i) =>
-      `<option value="${a.name}" ${!prev && i === idx ? "selected" : ""}>${a.num} - ${a.emoji} ${a.name}</option>`
-    ).join("");
-    if (prev && findAnimalByName(prev)) sel.value = prev;
-  });
-}
-
-function clearBuilderTripleta() {
-  const s1 = document.getElementById("bTrip1");
-  const s2 = document.getElementById("bTrip2");
-  const s3 = document.getElementById("bTrip3");
-  if (s1) s1.selectedIndex = 0;
-  if (s2) s2.selectedIndex = 0;
-  if (s3) s3.selectedIndex = 0;
-  renderManualBuilderTab();
-  showToast("Tripleta armada limpiada");
-}
-
-function assignAnimalToBuilderSlot(animalName) {
-  const a = findAnimalByName(animalName);
-  if (!a) return;
-  const s1 = document.getElementById("bTrip1");
-  const s2 = document.getElementById("bTrip2");
-  const s3 = document.getElementById("bTrip3");
-  if (!s1 || !s2 || !s3) return;
-
-  if (s1.value !== a.name && s2.value !== a.name && s3.value !== a.name) {
-    s3.value = s2.value;
-    s2.value = s1.value;
-    s1.value = a.name;
-  }
-  renderManualBuilderTab();
-  showToast(`Cargado ${a.num} ${a.name} en la tripleta`);
-}
-
-function getSelectedBuilderTripleta() {
-  return [
-    document.getElementById("bTrip1")?.value,
-    document.getElementById("bTrip2")?.value,
-    document.getElementById("bTrip3")?.value
-  ].map(n => findAnimalByName(n)?.name).filter(Boolean);
-}
-
-function saveBuilderTripleta() {
-  const chosen = getSelectedBuilderTripleta();
-  if (chosen.length < 3) return showToast("Elige 3 animales");
-  saveTripletaToStorage(chosen, "Armador Manual");
-}
-
-function copyBuilderTripleta() {
-  const chosen = getSelectedBuilderTripleta().map(name => {
-    const a = findAnimalByName(name);
-    return a ? `${a.num} ${a.name}` : name;
-  });
-  copiarTexto(chosen.join(" - "));
-}
-
-function renderManualBuilderTab() {
-  const fullList = getLottoData();
-  const sessionVal = getSelectedSessionDays();
-  const list = getSessionFilteredList(fullList, sessionVal);
-
-  const badge = document.getElementById("builderLottoBadge");
-  const mapBadge = document.getElementById("allMapCountBadge");
-  const shiftMini = document.getElementById("sessionShiftMini");
-  const tableBox = document.getElementById("builderTripletaTable");
-  const top5Box = document.getElementById("top5StrengthContainer");
-  const top5Badge = document.getElementById("top5StrengthBadge");
-  const mapBox = document.getElementById("allAnimals11Map");
-  const ctxNote = document.getElementById("builderDayContextNote");
-  if (!tableBox || !mapBox) return;
-
-  const activeISO = getActiveJourneyDate(fullList);
-  const todayDraws = fullList.filter(r => r.fecha === activeISO);
-  const outTodaySet = new Set(todayDraws.map(r => r.animal));
-
-  const sesTag = sessionVal === "all" ? "Todo el historial" : `Últimos ${sessionVal}d`;
-  if (badge) badge.textContent = `${LOTTO_CONFIG[currentLotto].label} • ${sesTag} (${list.length} sor.)`;
-  if (mapBadge) mapBadge.textContent = `${sesTag} • Top 10`;
-
-  const shiftInfo = analyzeSessionLogicShift(fullList);
-  if (shiftMini) {
-    shiftMini.textContent = shiftInfo.shortText;
-  }
-
-  populateBuilderSelects();
-  const chosen = getSelectedBuilderTripleta();
-  renderTwoAnimalAndTripleDayInsights(list, chosen);
-
-  const stats = computeStats(list);
-  const synergyMap = computeDayTop10Synergy(list, todayDraws, outTodaySet);
-
-  const strengthByAnimal = {};
-  ANIMALITOS.forEach(a => {
-    strengthByAnimal[a.name] = computeAnimalStrengthScore(a.name, list, stats, synergyMap);
-  });
-
-  if (top5Box) {
-    if (list.length === 0) {
-      top5Box.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Carga resultados para calcular el Top 5 de fuerza.</div>`;
-    } else {
-      const orderedPool = [...ANIMALITOS]
-        .filter(a => !outTodaySet.has(a.name))
-        .map(a => ({ ...a, info: strengthByAnimal[a.name] }))
-        .sort((a, b) => {
-          if (b.info.strengthPct !== a.info.strengthPct) return b.info.strengthPct - a.info.strengthPct;
-          return b.info.delay - a.info.delay;
-        });
-
-      const safeOffset = orderedPool.length > 0 ? (top5RotationOffset % orderedPool.length) : 0;
-      const rotatedPool = safeOffset > 0
-        ? [...orderedPool.slice(safeOffset), ...orderedPool.slice(0, safeOffset)]
-        : orderedPool;
-
-      const top5List = rotatedPool.slice(0, 5);
-      if (top5Badge) {
-        top5Badge.textContent = safeOffset > 0
-          ? `Bloque +${safeOffset} • ${sesTag}`
-          : `${sesTag} • Sin salidos hoy`;
-      }
-
-      top5Box.innerHTML = top5List.map((item, idx) => {
-        const synTxt = item.info.synMatches.length > 0
-          ? ` • Top10: ${item.info.synMatches.slice(0, 3).map(m => `#${m.rankPos} ${m.baseName}`).join(", ")}`
-          : "";
-        return `
-          <div class="pred-item ${idx === 0 && safeOffset === 0 ? "rank-1" : ""}" style="margin-bottom:7px;">
-            <div class="pred-left">
-              <div class="pred-rank">${safeOffset + idx + 1}</div>
-              <div>
-                <div>
-                  <span class="pred-num">${item.num}</span>
-                  <span class="pred-name">${item.emoji} ${item.name}</span>
-                </div>
-                <div class="pred-meta">
-                  Hora pico: ${item.info.bestH.label} (${item.info.bestH.pct}%) • Atr: ${item.info.delay} sor.${synTxt}
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <div class="pred-score">${item.info.strengthPct}%</div>
-              <button type="button" class="btn btn-dark" style="padding:4px 8px;font-size:0.68rem;"
-                onclick="assignAnimalToBuilderSlot('${item.name}')">+ Tripleta</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-  }
-
-  const scoredValues = Object.values(synergyMap).map(s => s.points).filter(v => v > 0).sort((a, b) => b - a);
-  const topSynScore = scoredValues[0] || 0;
-  const redThreshold = topSynScore >= 12
-    ? Math.max(topSynScore * 0.78, scoredValues[2] || topSynScore * 0.78)
-    : Infinity;
-
-  let redMarkedCount = 0;
-  const maxRedAllowed = 3;
-
-  if (ctxNote) {
-    if (todayDraws.length > 0) {
-      const todayNames = Array.from(new Set(todayDraws.map(r => r.animal))).join(", ");
-      ctxNote.innerHTML =
-        `Sesión: <b>${sesTag}</b> • Salidos hoy (${todayDraws.length}): <b>${todayNames}</b>. ` +
-        `En <b style="color:var(--red);">rojo</b> los de mayor coincidencia en el Top 10 (10 sorteos).`;
-    } else {
-      ctxNote.innerHTML =
-        `Sesión: <b>${sesTag}</b> • Sin sorteos cargados hoy (${formatDateDisplay(activeISO)}).`;
-    }
-  }
-
-  let baseSum = 0;
-  const rowsHtml = chosen.map(name => {
-    const a = findAnimalByName(name) || { num: "?", name, emoji: "" };
-    const info = strengthByAnimal[name] || { strengthPct: 34, obsPct: 0, bestH: { label: "--", hits: 0, pct: "0.0" }, totalHits: 0 };
-    baseSum += info.strengthPct;
-
-    return `
-      <tr>
-        <td><b>${a.num}</b> ${a.emoji} ${a.name}</td>
-        <td><b>${info.bestH.label}</b> <span style="color:var(--muted);font-size:0.68rem;">(${info.bestH.hits}x • ${info.bestH.pct}%)</span></td>
-        <td>${info.totalHits}x <span style="color:var(--muted);font-size:0.68rem;">(${info.obsPct.toFixed(1)}%)</span></td>
-        <td style="color:var(--accent);font-weight:800;">${info.strengthPct}%</td>
-      </tr>
-    `;
-  }).join("");
-
-  const baseAvg = chosen.length > 0 ? Math.round(baseSum / chosen.length) : 0;
-  const combo = computeComboBonusForTripleta(chosen, list, synergyMap);
-  const finalTripletaStrength = Math.min(98, baseAvg + combo.bonusPct);
-
-  tableBox.innerHTML = `
-    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg);">
-      <table class="hist-table">
-        <thead>
-          <tr>
-            <th>Animal</th>
-            <th>Hora más probable</th>
-            <th>Salidas</th>
-            <th>Fuerza</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
-    </div>
-    <div class="league-note" style="margin-top:8px;margin-bottom:0;">
-      <b>Fuerza de la tripleta:</b> <span style="color:var(--accent);font-weight:800;">${finalTripletaStrength}%</span>
-      <span style="color:var(--muted);"> (Base ${baseAvg}%${combo.bonusPct > 0 ? ` + <b style="color:var(--blue);">+${combo.bonusPct}% unión/combo</b>` : " • sin bono extra de cruce"})</span>
-      ${combo.reasons.length > 0 ? `<div style="margin-top:4px;font-size:0.68rem;color:var(--blue);">⚡ Unión detectada: ${combo.reasons.join(" • ")}</div>` : ""}
-    </div>
-  `;
-
-  mapBox.innerHTML = ANIMALITOS.map(a => {
-    const info10 = getNext10TopForAnimal(list, a.name, WINDOW_SPAN);
-    const bestH = getBestHourForAnimal(list, a.name);
-    let cardRedUsed = 0;
-
-    const chipsHtml = info10.items.length > 0
-      ? info10.items.map(item => {
-          const subA = findAnimalByName(item.name);
-          const synVal = synergyMap[item.name]?.points || 0;
-          const isHotRed =
-            !outTodaySet.has(item.name) &&
-            synVal >= redThreshold &&
-            redMarkedCount < maxRedAllowed &&
-            cardRedUsed < 2;
-
-          if (isHotRed) {
-            redMarkedCount++;
-            cardRedUsed++;
-          }
-
-          const btnClass = isHotRed ? "btn btn-hot-red" : "btn btn-dark";
-          const tagHtml = isHotRed ? ` <span style="color:#ff6b6b;font-weight:900;">🔥</span>` : "";
-
-          return `
-            <button type="button" class="${btnClass}" style="padding:3px 7px;font-size:0.68rem;font-weight:700;"
-              onclick="assignAnimalToBuilderSlot('${item.name}')" title="Puesto #${item.rankPos} en 10 sorteos • Toca para enviar a la tripleta">
-              <span style="color:var(--amber);">#${item.rankPos}</span> ${subA ? subA.num : ""} ${item.name}${tagHtml} <span style="color:${isHotRed ? '#fecaca' : 'var(--accent)'};">(${item.wCount}/${info10.triggers} • ${item.pct}%)</span>
-            </button>
-          `;
-        }).join(" ")
-      : `<span style="color:var(--muted);font-size:0.7rem;">Sin suficientes repeticiones en 10 sorteos</span>`;
-
-    return `
-      <div class="tripleta-card" style="padding:9px 10px;margin-bottom:7px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-          <div>
-            <b style="color:var(--amber);">${a.num}</b> <b>${a.emoji} ${a.name}</b>
-            <button type="button" class="btn btn-dark" style="padding:2px 6px;font-size:0.64rem;margin-left:4px;"
-              onclick="assignAnimalToBuilderSlot('${a.name}')">+ Tripleta</button>
-          </div>
-          <span style="font-size:0.68rem;color:var(--blue);">Mejor hora: <b>${bestH.label}</b> (${bestH.hits}x)</span>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;">${chipsHtml}</div>
-      </div>
-    `;
-  }).join("");
-}
-
-// ============================================================
-// ANÁLISIS POR ANIMAL + PROBABILIDAD
-// ============================================================
-function renderAnimalStats() {
-  const list = getLottoData();
-  const selectedName = document.getElementById("animalSelect").value;
-  const probHour = Number(document.getElementById("probHourSelect").value);
-  const hours = LOTTO_CONFIG[currentLotto].hours;
-
-  const matches = list.filter(r => r.animal === selectedName);
-  document.getElementById("stTotal").textContent = matches.length;
-  document.getElementById("animalTotalBadge").textContent = `${matches.length} apariciones de ${list.length} sorteos`;
-
-  const probObs = list.length > 0 ? ((matches.length / list.length) * 100).toFixed(2) : "0.00";
-  const probTeo = ((1 / ANIMALITOS.length) * 100).toFixed(2);
-  document.getElementById("probObserved").textContent = `${probObs}%`;
-  document.getElementById("probTheoretical").textContent = `${probTeo}%`;
-
-  const drawsInHour = list.filter(r => Number(r.hora) === probHour);
-  const hitsInHour = matches.filter(r => Number(r.hora) === probHour).length;
-  const probHrPct = drawsInHour.length > 0 ? ((hitsInHour / drawsInHour.length) * 100).toFixed(2) : "0.00";
-  document.getElementById("probHourRate").textContent = `${probHrPct}%`;
-  document.getElementById("probHourLbl").textContent = `Hora ${formatHour(probHour)} (${hitsInHour}/${drawsInHour.length})`;
-
-  let delay = list.length;
-  let lastStr = "Nunca";
-  for (let i = list.length - 1; i >= 0; i--) {
-    if (list[i].animal === selectedName) {
-      delay = list.length - 1 - i;
-      lastStr = `${list[i].fecha.slice(5)} (${formatHour(list[i].hora)})`;
-      break;
-    }
-  }
-  document.getElementById("stDelay").textContent = delay;
-  document.getElementById("stLast").textContent = lastStr;
-
-  const byHour = {};
-  hours.forEach(h => byHour[h] = 0);
-  matches.forEach(r => {
-    if (byHour[r.hora] !== undefined) byHour[r.hora]++;
-  });
-
-  const maxH = Math.max(...Object.values(byHour), 1);
-  const expected = matches.length / hours.length;
-  const expectedPct = Math.min(95, Math.round((expected / maxH) * 100));
-
-  const hourChartEl = document.getElementById("hourChart");
-  hourChartEl.innerHTML = `
-    <div class="expected-line" style="bottom:${expectedPct}%;">
-      <span class="expected-label">Lo esperado (${expected.toFixed(1)})</span>
-    </div>
-    ${hours.map(h => {
-      const val = byHour[h];
-      const pct = Math.round((val / maxH) * 100);
-      const shortH = h === 12 ? "12p" : (h > 12 ? (h - 12) + "p" : h + "a");
-      return `
-        <div class="bar-col">
-          <div class="bar-val">${val}</div>
-          <div class="bar-fill ${val > expected ? 'hot' : ''}" style="height:${pct}%;"></div>
-          <div class="bar-lbl">${shortH}</div>
-        </div>
-      `;
-    }).join("")}
-  `;
-
-  let manana = 0, tarde = 0, noche = 0;
-  matches.forEach(r => {
-    const h = Number(r.hora);
-    if (h <= 11) manana++;
-    else if (h <= 16) tarde++;
-    else noche++;
-  });
-  document.getElementById("partOfDayBoxes").innerHTML = `
-    <div class="s-box"><div class="v">${manana}</div><div class="l">Mañana (8-11a)</div></div>
-    <div class="s-box"><div class="v">${tarde}</div><div class="l">Tarde (12-4p)</div></div>
-    <div class="s-box"><div class="v">${noche}</div><div class="l">Noche (5-7p)</div></div>
-  `;
-
-  const dayNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-  const byDay = [0, 0, 0, 0, 0, 0, 0];
-  matches.forEach(r => {
-    const d = new Date(r.fecha + "T12:00:00").getDay();
-    if (!isNaN(d)) byDay[d]++;
-  });
-  const maxD = Math.max(...byDay, 1);
-  const order = [1, 2, 3, 4, 5, 6, 0];
-  document.getElementById("weekdayChart").innerHTML = order.map(dIdx => {
-    const val = byDay[dIdx];
-    const pct = Math.round((val / maxD) * 100);
-    return `
-      <div class="bar-col">
-        <div class="bar-val">${val}</div>
-        <div class="bar-fill" style="height:${pct}%;"></div>
-        <div class="bar-lbl">${dayNames[dIdx]}</div>
-      </div>
-    `;
-  }).join("");
-}
-
-// ============================================================
-// SECUENCIAS CRUZADAS + SECUENCIA INTERNA EN MISMA LOTERÍA
-// ============================================================
-function computeCrossSequence(originKey, targetKey, triggerAnimal, windowMode, hourFilter) {
-  const originList = getLottoData(originKey)
-    .filter(r => {
-      if (r.animal !== triggerAnimal) return false;
-      if (hourFilter !== "all" && Number(r.hora) !== Number(hourFilter)) return false;
-      return true;
-    })
-    .map(r => ({ ...r, ts: toTimestamp(r.fecha, r.hora) }));
-
-  const targetList = getLottoData(targetKey)
-    .map(r => ({ ...r, ts: toTimestamp(r.fecha, r.hora) }));
-
-  const windowHits = {};
-  const windowWindows = {};
-  const stepCounts = {};
-  const lastHit = {};
-
-  ANIMALITOS.forEach(a => {
-    windowHits[a.name] = 0;
-    windowWindows[a.name] = 0;
-    stepCounts[a.name] = {};
-    lastHit[a.name] = null;
-  });
-
-  let evaluatedTriggers = 0;
-
-  if (windowMode === "same_hour") {
-    const targetMap = new Map();
-    targetList.forEach(t => targetMap.set(`${t.fecha}|${Number(t.hora)}`, t));
-
-    originList.forEach(src => {
-      const match = targetMap.get(`${src.fecha}|${Number(src.hora)}`);
-      if (match) {
-        evaluatedTriggers++;
-        windowHits[match.animal] = (windowHits[match.animal] || 0) + 1;
-        windowWindows[match.animal] = (windowWindows[match.animal] || 0) + 1;
-        stepCounts[match.animal][1] = (stepCounts[match.animal][1] || 0) + 1;
-        lastHit[match.animal] = `${match.fecha.slice(5)} ${formatHour(match.hora)}`;
-      }
-    });
-  } else {
-    const span = Math.max(1, Number(windowMode) || 1);
-    let tIdx = 0;
-
-    originList.forEach(src => {
-      while (tIdx < targetList.length && targetList[tIdx].ts <= src.ts) {
-        tIdx++;
-      }
-      const slice = targetList.slice(tIdx, tIdx + span);
-      if (slice.length > 0) {
-        evaluatedTriggers++;
-        const seenInWindow = new Set();
-        slice.forEach((drawItem, offsetIdx) => {
-          const stepPos = offsetIdx + 1;
-          windowHits[drawItem.animal] = (windowHits[drawItem.animal] || 0) + 1;
-          stepCounts[drawItem.animal][stepPos] = (stepCounts[drawItem.animal][stepPos] || 0) + 1;
-          lastHit[drawItem.animal] = `${drawItem.fecha.slice(5)} ${formatHour(drawItem.hora)} (#${stepPos})`;
-          seenInWindow.add(drawItem.animal);
-        });
-        seenInWindow.forEach(aniName => {
-          windowWindows[aniName] = (windowWindows[aniName] || 0) + 1;
-        });
-      }
-    });
-  }
-
-  return {
-    totalOriginTriggers: originList.length,
-    evaluatedTriggers,
-    windowHits,
-    windowWindows,
-    stepCounts,
-    lastHit
-  };
-}
-
-function computeSameLottoSequence(targetKey, windowMode, hourFilter) {
-  const list = getLottoData(targetKey);
-  const windowHits = {};
-  const windowWindows = {};
-  const stepCounts = {};
-  const lastHit = {};
-
-  ANIMALITOS.forEach(a => {
-    windowHits[a.name] = 0;
-    windowWindows[a.name] = 0;
-    stepCounts[a.name] = {};
-    lastHit[a.name] = null;
-  });
-
-  if (list.length === 0) {
-    return {
-      latestAnimal: null,
-      latestDraw: null,
-      totalTriggers: 0,
-      evaluatedTriggers: 0,
-      windowHits,
-      windowWindows,
-      stepCounts,
-      lastHit
-    };
-  }
-
-  const latestDraw = list[list.length - 1];
-  const latestAnimal = latestDraw.animal;
-  const span = windowMode === "same_hour" ? 1 : Math.max(1, Number(windowMode) || 1);
-
-  let totalTriggers = 0;
-  let evaluatedTriggers = 0;
-
-  for (let i = 0; i < list.length; i++) {
-    const r = list[i];
-    if (r.animal !== latestAnimal) continue;
-    if (hourFilter !== "all" && Number(r.hora) !== Number(hourFilter)) continue;
-
-    totalTriggers++;
-    const slice = list.slice(i + 1, i + 1 + span);
-    if (slice.length > 0) {
-      evaluatedTriggers++;
-      const seenInWindow = new Set();
-      slice.forEach((nextItem, offsetIdx) => {
-        const stepPos = offsetIdx + 1;
-        windowHits[nextItem.animal] = (windowHits[nextItem.animal] || 0) + 1;
-        stepCounts[nextItem.animal][stepPos] = (stepCounts[nextItem.animal][stepPos] || 0) + 1;
-        lastHit[nextItem.animal] = `${nextItem.fecha.slice(5)} ${formatHour(nextItem.hora)} (#${stepPos})`;
-        seenInWindow.add(nextItem.animal);
-      });
-      seenInWindow.forEach(aniName => {
-        windowWindows[aniName] = (windowWindows[aniName] || 0) + 1;
-      });
-    }
-  }
-
-  return {
-    latestAnimal,
-    latestDraw,
-    totalTriggers,
-    evaluatedTriggers,
-    windowHits,
-    windowWindows,
-    stepCounts,
-    lastHit
-  };
-}
-
-function formatRankingRows(crossData, windowMode, rowClass) {
-  const sorted = Object.entries(crossData.windowWindows)
-    .filter(([, wCount]) => wCount > 0)
-    .sort((a, b) => {
-      if (b[1] !== a[1]) return b[1] - a[1];
-      return (crossData.windowHits[b[0]] || 0) - (crossData.windowHits[a[0]] || 0);
-    })
-    .slice(0, 8);
-
-  if (sorted.length === 0 || crossData.evaluatedTriggers === 0) {
-    return `<div style="color:var(--muted);font-size:0.8rem;">No hay suficientes coincidencias para este filtro con los registros actuales.</div>`;
-  }
-
-  return sorted.map(([aniName, wCount], idx) => {
-    const a = findAnimalByName(aniName) || { num: "", emoji: "" };
-    const totalAppears = crossData.windowHits[aniName] || 0;
-    const winPct = ((wCount / crossData.evaluatedTriggers) * 100).toFixed(1);
-
-    const stepsMap = crossData.stepCounts[aniName] || {};
-    const bestStep = Object.entries(stepsMap).sort((x, y) => y[1] - x[1])[0];
-    const stepLabel = windowMode === "same_hour"
-      ? "misma hora"
-      : (bestStep ? `más en turno #${bestStep[0]} (${bestStep[1]}x)` : "");
-
-    const lastInfo = crossData.lastHit[aniName] ? `Última: ${crossData.lastHit[aniName]}` : "";
-
-    return `
-      <div class="seq-row ${idx === 0 ? rowClass : ""}">
-        <div>
-          <div><b>${a.num}</b> ${a.emoji} ${aniName}</div>
-          <div class="seq-sub">${totalAppears} apariciones • ${stepLabel}${lastInfo ? ` • ${lastInfo}` : ""}</div>
-        </div>
-        <div class="seq-right">
-          <span class="badge-amber">${wCount}/${crossData.evaluatedTriggers}</span>
-          <span class="badge-purple">${winPct}%</span>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-function renderAutoBanner(originKey, targetKey, windowMode, hourFilter) {
-  const box = document.getElementById("autoTriggerBox");
-  const list = getLottoData(originKey);
-  const originLabel = LOTTO_CONFIG[originKey].label;
-  const targetLabel = LOTTO_CONFIG[targetKey].label;
-
-  if (list.length === 0) {
-    box.innerHTML = `Sin registros en <b>${originLabel}</b> para lectura automática.`;
-    return;
-  }
-
-  const last = list[list.length - 1];
-  const lastAni = findAnimalByName(last.animal) || { num: last.numero, emoji: "" };
-  const cross = computeCrossSequence(originKey, targetKey, last.animal, windowMode, hourFilter);
-
-  const topEntry = Object.entries(cross.windowWindows)
-    .filter(([, wCount]) => wCount > 0)
-    .sort((a, b) => b[1] - a[1])[0];
-
-  const windowDesc = windowMode === "same_hour"
-    ? "a la misma hora"
-    : `en los próximos ${windowMode} sorteo(s)`;
-
-  if (!topEntry || cross.evaluatedTriggers === 0) {
-    box.innerHTML = `Último en <b>${originLabel}</b>: <b>${lastAni.num} ${lastAni.emoji} ${last.animal}</b> (${formatHour(last.hora)}). Sin datos suficientes hacia <b>${targetLabel}</b>.`;
-    return;
-  }
-
-  const [topName, topWins] = topEntry;
-  const topAni = findAnimalByName(topName) || { num: "", emoji: "" };
-  const winPct = ((topWins / cross.evaluatedTriggers) * 100).toFixed(1);
-
-  box.innerHTML =
-    `Salió <b>${lastAni.num} ${lastAni.emoji} ${last.animal}</b> en <b>${originLabel}</b> (${formatHour(last.hora)}) → ` +
-    `para <b>${targetLabel}</b> ${windowDesc} destaca <b>${topAni.num} ${topAni.emoji} ${topName}</b> ` +
-    `(${topWins}/${cross.evaluatedTriggers} veces = <b>${winPct}%</b>).`;
-}
-
-function renderSecuencias() {
-  const originKey = document.getElementById("seqOriginLotto").value;
-  const targetKey = document.getElementById("seqTargetLotto").value;
-  const selAnimal = document.getElementById("seqAnimalSelect").value;
-  const windowMode = document.getElementById("seqWindowSelect").value;
-  const hourFilter = document.getElementById("seqHourFilter").value;
-
-  const seqEl = document.getElementById("seqResults");
-  const summaryEl = document.getElementById("seqSummaryBox");
-  const sameEl = document.getElementById("sameResults");
-  const sameSummaryEl = document.getElementById("sameSummaryBox");
-
-  renderAutoBanner(originKey, targetKey, windowMode, hourFilter);
-  renderSameDayAndRedSection();
-  renderDeepPatterns();
-
-  const originLabel = LOTTO_CONFIG[originKey].label;
-  const targetLabel = LOTTO_CONFIG[targetKey].label;
-  const hourText = hourFilter === "all" ? "todas las horas" : `a las ${formatHour(hourFilter)}`;
-  const winText = windowMode === "same_hour" ? "misma hora" : `próximos ${windowMode} sorteo(s)`;
-
-  document.getElementById("crossBadge").textContent = windowMode === "same_hour" ? "Misma hora" : `Próx. ${windowMode}`;
-  document.getElementById("sameLottoBadge").textContent = targetLabel;
-
-  const cross = computeCrossSequence(originKey, targetKey, selAnimal, windowMode, hourFilter);
-  summaryEl.innerHTML =
-    `<b>${selAnimal}</b> en <b>${originLabel}</b> (${hourText}: ${cross.totalOriginTriggers} salidas) → ` +
-    `${winText} en <b>${targetLabel}</b>: <b>${cross.evaluatedTriggers}</b> ciclos evaluados.`;
-  seqEl.innerHTML = formatRankingRows(cross, windowMode, "top-hit");
-
-  const sameData = computeSameLottoSequence(targetKey, windowMode, hourFilter);
-  if (!sameData.latestAnimal) {
-    sameSummaryEl.innerHTML = `Sin registros en <b>${targetLabel}</b> para calcular secuencia interna.`;
-    sameEl.innerHTML = "";
-  } else {
-    const latestAni = findAnimalByName(sameData.latestAnimal) || { num: "", emoji: "" };
-    sameSummaryEl.innerHTML =
-      `Último en <b>${targetLabel}</b>: <b>${latestAni.num} ${latestAni.emoji} ${sameData.latestAnimal}</b> ` +
-      `(${formatHour(sameData.latestDraw.hora)}) • Historial (${hourText}: ${sameData.totalTriggers} salidas) → ` +
-      `${winText} en <b>${targetLabel}</b>: <b>${sameData.evaluatedTriggers}</b> ciclos.`;
-    sameEl.innerHTML = formatRankingRows(sameData, windowMode, "same-hit");
-  }
-
-  const list = getLottoData();
-  const stats = computeStats(list);
-  const hot = [...ANIMALITOS].sort((a, b) => stats.freq[b.name] - stats.freq[a.name]).slice(0, 8);
-  const cold = [...ANIMALITOS].sort((a, b) => stats.delays[b.name] - stats.delays[a.name]).slice(0, 8);
-
-  document.getElementById("hotList").innerHTML = hot.map(a => `
-    <div class="seq-row">
-      <span><b>${a.num}</b> ${a.name}</span>
-      <span class="badge">${stats.freq[a.name]}x</span>
-    </div>
-  `).join("");
-
-  document.getElementById("coldList").innerHTML = cold.map(a => `
-    <div class="seq-row">
-      <span><b>${a.num}</b> ${a.name}</span>
-      <span class="badge" style="color:var(--amber);background:rgba(251,191,36,0.12);">${stats.delays[a.name]} sor.</span>
-    </div>
-  `).join("");
-}
-
-// ============================================================
-// TABLA DE ÚLTIMOS REGISTROS
-// ============================================================
-function renderHistory() {
-  const list = getLottoData();
-  const recent = list.slice(-25).reverse();
-  const tbody = document.getElementById("histBody");
-  tbody.innerHTML = recent.map(r => {
-    const a = findAnimalByName(r.animal) || { num: r.numero, emoji: "" };
-    return `
-      <tr>
-        <td>${r.fecha}</td>
-        <td>${formatHour(r.hora)}</td>
-        <td style="color:var(--amber);font-weight:800;">${a.num}</td>
-        <td>${a.emoji} ${r.animal}</td>
-        <td style="text-align:right;">
-          <button class="btn btn-danger" style="padding:3px 7px;font-size:0.7rem;" onclick="eliminarRegistro('${r.loteria}','${r.fecha}',${r.hora})">✕</button>
-        </td>
-      </tr>
-    `;
-  }).join("");
-}
-
-function renderAll() {
-  renderPronostico();
-  renderManualBuilderTab();
-  renderAnimalStats();
-  renderSecuencias();
-  renderWeeklyMatrix();
-  renderHistory();
-}
-
-// Refrescar fecha y hora al volver a la pestaña
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    syncManualDateToJourney();
-    populateHourSelects();
-    renderAll();
-  }
-});
-
-// Arranque inicial
-loadDB();
-populateAnimalSelects();
-setLotto("lotto");
+loadDB(); populateAnimalSelects(); setLotto("lotto");
 </script>
 </body>
 </html>
